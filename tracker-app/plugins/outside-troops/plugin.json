@@ -1,0 +1,29 @@
+{
+    "slug": "outside-troops",
+    "name": "Outside Troops",
+    "version": "1.0.0",
+    "description": "Lets troopers ask for credit for troops the tracker doesn't have: this garrison's troops from before it used the tracker, and troops with another garrison or group. Each one becomes a completed Outside Troop event and goes to moderators through the usual troop credit request.",
+    "author": "501st Midwest Garrison",
+    "namespace": "TroopTracker\\Plugins\\OutsideTroops",
+    "provider": "TroopTracker\\Plugins\\OutsideTroops\\OutsideTroopsServiceProvider",
+    "capabilities": ["events"],
+    "requires": {
+        "trooptracker": "^1.0"
+    },
+    "settings": [
+        {
+            "key": "host_organization",
+            "label": "Organization",
+            "type": "text",
+            "default": "Midwest Garrison",
+            "help": "The exact name of the organization outside troops are filed under. Troopers also see it as this garrison's name on the form."
+        },
+        {
+            "key": "tracker_start_date",
+            "label": "Tracker start date",
+            "type": "text",
+            "default": "2026-03-01",
+            "help": "The day this garrison started using the tracker, as YYYY-MM-DD. Troopers can add this garrison's troops from before it; later ones are in the tracker already."
+        }
+    ]
+}

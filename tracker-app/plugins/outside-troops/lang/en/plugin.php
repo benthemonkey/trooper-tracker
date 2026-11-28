@@ -1,0 +1,36 @@
+<?php
+
+// Keys are the English text; see docs/LOCALIZATION.md.
+
+return [
+    ':count hour|:count hours' => ':count hour|:count hours',
+    'A :garrison troop from before :date. Tell us about it, and a moderator will check it.' => 'A :garrison troop from before :date. Tell us about it, and a moderator will check it.',
+    'A troop with another garrison or group. Tell us about it, and a moderator will check it.' => 'A troop with another garrison or group. Tell us about it, and a moderator will check it.',
+    'About how many hours?' => 'About how many hours?',
+    'Another garrison, base, outpost, or club.' => 'Another garrison, base, outpost, or club.',
+    'Back' => 'Back',
+    'Costume' => 'Costume',
+    'Date' => 'Date',
+    'Event name' => 'Event name',
+    'For example: Southern California Garrison' => 'For example: Southern California Garrison',
+    'For example: who else trooped, what you wore, something that happened, or a link to photos.' => 'For example: who else trooped, what you wore, something that happened, or a link to photos.',
+    'It was with :garrison before :date' => 'It was with :garrison before :date',
+    'It was with another garrison or group' => 'It was with another garrison or group',
+    'Mention any details about the event that prove you attended.' => 'Mention any details about the event that prove you attended.',
+    'Not listed?' => 'Not listed?',
+    'Outside troops: the organization setting names an organization' => 'Outside troops: the organization setting names an organization',
+    'Pick your costume' => 'Pick your costume',
+    'Place and city, for example: Navy Pier, Chicago, IL' => 'Place and city, for example: Navy Pier, Chicago, IL',
+    'Request Troop Credit' => 'Request Troop Credit',
+    'Request credit' => 'Request credit',
+    'Something else? Contact command staff.' => 'Something else? Contact command staff.',
+    'Troops from :date on are in the tracker already. Go back and search for it by its name.' => 'Troops from :date on are in the tracker already. Go back and search for it by its name.',
+    'Troops from before the tracker may be missing.' => 'Troops from before the tracker may be missing.',
+    'Where was it?' => 'Where was it?',
+    'Which garrison or group ran it?' => 'Which garrison or group ran it?',
+    'costume' => 'costume',
+    'date' => 'date',
+    'event name' => 'event name',
+    'garrison or group' => 'garrison or group',
+    'place' => 'place',
+];
