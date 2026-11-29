@@ -151,6 +151,14 @@ main()
         "$PHP" artisan migrate --force --no-interaction
     fi
 
+    # Midwest's form for troops the tracker doesn't have (pre-tracker and other garrisons). Its
+    # state lives in the database, so turn it on each time; turning it on again changes nothing.
+    if [ "$refresh" != 1 ]
+    then
+        say "enable outside-troops plugin"
+        "$PHP" artisan plugins:enable outside-troops --no-interaction             || say "WARNING: could not enable the outside-troops plugin"
+    fi
+
     say "clear caches, restart queue"
     "$PHP" artisan optimize:clear --no-interaction
     # Cached routes save every request from loading and registering the route files: about half
