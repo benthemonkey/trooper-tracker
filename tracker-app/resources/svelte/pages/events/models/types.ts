@@ -76,7 +76,7 @@ export type ListEventsPageData = {
     hosting_organizations: HostingOrganization[];
     notices: Notices;
     has_map: boolean;
-    show_allowed_orgs_default?: boolean;
+    show_allowed_orgs?: boolean;
     support?: SupportGoal | null;
 };
 

@@ -43,8 +43,7 @@ final class ListEventsPageData extends Message
             ),
             'notices' => $this->getNotices(),
             'has_map' => (bool) config('services.google.maps_api_key'),
-            //  "Show allowed orgs" until the trooper changes it (their choice is kept in a cookie)
-            'show_allowed_orgs_default' => (bool) config('tracker.show_allowed_orgs'),
+            'show_allowed_orgs' => (bool) config('tracker.show_allowed_orgs'),
             'support' => $this->getSupport(),
         ];
     }

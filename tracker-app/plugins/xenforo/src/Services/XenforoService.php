@@ -458,7 +458,8 @@ class XenforoService
         ?int $prefix_id = null,
         array $extra_fields = []
     ): array {
-        if ($this->refusesWrite('create_thread', ['node_id' => $node_id, 'title' => $title]))
+        if (empty($this->base_url) || empty($this->api_key)
+            || $this->refusesWrite('create_thread', ['node_id' => $node_id, 'title' => $title]))
         {
             return [
                 'status' => 0,

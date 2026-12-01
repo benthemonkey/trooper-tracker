@@ -139,10 +139,10 @@ class ListEventsControllerTest extends TestCase
         $trooper = Trooper::factory()->asActive()->withVerifiedEmail()->create();
 
         $this->actingAs($trooper)->get(route('events.list'))
-            ->assertInertia(fn (Assert $page) => $page->where('show_allowed_orgs_default', true));
+            ->assertInertia(fn (Assert $page) => $page->where('show_allowed_orgs', true));
 
         config(['tracker.show_allowed_orgs' => false]);
         $this->actingAs($trooper)->get(route('events.list'))
-            ->assertInertia(fn (Assert $page) => $page->where('show_allowed_orgs_default', false));
+            ->assertInertia(fn (Assert $page) => $page->where('show_allowed_orgs', false));
     }
 }

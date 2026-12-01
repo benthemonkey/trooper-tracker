@@ -1106,8 +1106,6 @@ html body .btn.btn-secondary-action {
     td {
         padding: 0.25rem 0.75rem;
         border: 1px solid var(--bs-border-color);
-        // a wide table scrolls (above) rather than breaking its words anywhere
-        overflow-wrap: normal;
     }
 }
 

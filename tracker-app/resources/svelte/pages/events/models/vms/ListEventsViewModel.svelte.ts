@@ -33,8 +33,7 @@ export class ListEventsViewModel extends EventFiltersViewModel {
         this.events = page_data.events ?? [];
         this.notices = page_data.notices ?? { count: 0, notice: null };
 
-        const allowed_orgs_default = page_data.show_allowed_orgs_default === false ? "0" : "1";
-        this.show_allowed_orgs = (getCookie(COOKIES.allowed_orgs) ?? allowed_orgs_default) === "1";
+        this.show_allowed_orgs = (getCookie(COOKIES.allowed_orgs) ?? (page_data.show_allowed_orgs === false ? "0" : "1")) === "1";
         this.only_mine = getCookie(COOKIES.only_mine) === "1";
         this.needs_troopers = getCookie(COOKIES.needs_troopers) === "1";
     }

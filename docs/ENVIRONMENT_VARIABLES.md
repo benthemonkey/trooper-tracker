@@ -89,19 +89,19 @@ Configuration reference for all `.env` variables in Troop Tracker.
 - **Required**: No
 - **Example**: `https://your-forum.com/account/upgrades`
 
-### TRACKER_NAVBAR_ICON
-- **Purpose**: Garrison emblem shown at the top left of every page
-- **Required**: No
-- **Default**: `img/icons/troop-tracker-32x32.png`
-- **Values**: A path under `public/` or a full URL
-- **When to change**: Set to your garrison's emblem (shown at 24×24)
-
 ### TRACKER_SHOW_ALLOWED_ORGS
 - **Purpose**: Whether event cards list the organizations allowed to attend, until a trooper toggles it (kept per browser in a cookie)
 - **Required**: No
 - **Default**: `true`
 - **Values**: `true`, `false`
 - **When to change**: Set to `false` if most of your events are open to the same organizations
+
+### TRACKER_NAVBAR_ICON
+- **Purpose**: Garrison emblem shown at the top left of every page
+- **Required**: No
+- **Default**: `img/icons/troop-tracker-32x32.png`
+- **Values**: A path under `public/` or a full URL
+- **When to change**: Set to your garrison's emblem (shown at 24×24)
 
 ### TRACKER_CALENDAR_TIMEZONE
 - **Purpose**: Timezone for event dates and scheduling
@@ -432,12 +432,6 @@ Configuration reference for all `.env` variables in Troop Tracker.
 - **Required**: Yes for full XenForo integration
 - **Common Value**: `1`
 - **When to change**: Set this to the XenForo user account that should act as the API context for thread, post, and user operations
-
-#### XENFORO_READ_ONLY
-- **Purpose**: Block every XenForo API call that would change the forum: creating, updating, moving or deleting threads and posts, thread watches, and user field/group sync. Reads (thread posts, users, groups, smilies, upgrade stats) and OAuth login still work. Each blocked call is logged.
-- **Required**: No
-- **Default**: `false`
-- **When to change**: Set to `true` on a staging or test copy that points at a live forum, so testing never posts threads or rewrites members' profile fields and user groups
 
 #### XENFORO_AUTHORIZE_PATH
 - **Purpose**: Override XenForo OAuth authorize endpoint path
