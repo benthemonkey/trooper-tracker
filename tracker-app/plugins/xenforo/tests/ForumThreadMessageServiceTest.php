@@ -38,6 +38,7 @@ class ForumThreadMessageServiceTest extends TestCase
 
         $trooper = Trooper::factory()
             ->withDisplayName('TK-421')
+            ->withLegalName('Jane Doe')
             ->create();
 
         $costume = Costume::factory()
@@ -60,7 +61,7 @@ class ForumThreadMessageServiceTest extends TestCase
         $result = $subject->buildThreadMessage($event);
 
         $this->assertStringContainsString('[b]👥 Event Roster[/b]', $result);
-        $this->assertStringContainsString('[tr][td]TK-421[/td][td]Shadow Trooper[/td][td][i]Stand By[/i][/td][/tr]', $result);
+        $this->assertStringContainsString('[tr][td]Jane Doe (TK-421)[/td][td]Shadow Trooper[/td][td][i]Stand By[/i][/td][/tr]', $result);
         $this->assertStringContainsString('[url="'.url('/events/details/'.$event->id).'"]', $result);
     }
 }
