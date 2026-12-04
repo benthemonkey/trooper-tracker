@@ -16,14 +16,17 @@ export type StreamEvents = typeof streamJsonEvents;
  * The Ask drawer: the conversation, sending questions and ratings, and keeping the conversation
  * in sessionStorage so it survives the full page load a "Take me there" button causes.
  *
- * A question is answered as a stream (AskAssistantController): "delta" events carry the answer
- * as Claude writes it, then a "done" event has the final reply, which replaces the streamed text.
+ * A question is answered as a stream (AskAssistantController): "status" events say what Ask is
+ * looking up, "delta" events carry the answer as Claude writes it, then a "done" event has the
+ * final reply, which replaces the streamed text.
  */
 export class AssistantViewModel {
     is_open = $state(false);
     draft = $state('');
     exchanges: Exchange[] = $state([]);
     is_asking = $state(false);
+    /** What Ask is looking up for the question being answered, if it has said. */
+    status: string | null = $state(null);
 
     private asking: AbortController | null = null;
 
@@ -90,6 +93,7 @@ export class AssistantViewModel {
         const exchange = this.exchanges[this.exchanges.length - 1];
         this.draft = '';
         this.is_asking = true;
+        this.status = null;
 
         const asking = new AbortController();
         this.asking = asking;
@@ -104,7 +108,9 @@ export class AssistantViewModel {
                 // Laravel answers errors (validation, an expired session) as JSON; the stream doesn't depend on it.
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 onEvent: (event, frame) => {
-                    if (frame.event === 'delta' && 'text' in event) {
+                    if (frame.event === 'status' && 'text' in event) {
+                        this.status = event.text;
+                    } else if (frame.event === 'delta' && 'text' in event) {
                         exchange.answer = (exchange.answer ?? '') + event.text;
                     } else if (frame.event === 'done' && 'status' in event) {
                         reply = event;
@@ -123,6 +129,7 @@ export class AssistantViewModel {
             if (this.asking === asking) {
                 this.asking = null;
                 this.is_asking = false;
+                this.status = null;
                 this.save();
             }
         }

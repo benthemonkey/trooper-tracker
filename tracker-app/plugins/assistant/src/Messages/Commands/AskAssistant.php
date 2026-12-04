@@ -35,8 +35,9 @@ use TroopTracker\Plugins\Assistant\Support\PageCatalogue;
  * With $on_answer_text, Claude's replies are streamed and the answer text is passed on as it is
  * written, so the drawer can show it right away. The returned reply is the final word: links are
  * only known at the end, and a reply that fails or is declined after some text replaces it.
+ * $on_lookup hears about each tool call before it runs, so the drawer can say what Ask is doing.
  *
- * @method static AssistantReply call(Actor $actor, string $question, array $history = [], ?Closure $on_answer_text = null)
+ * @method static AssistantReply call(Actor $actor, string $question, array $history = [], ?Closure $on_answer_text = null, ?Closure $on_lookup = null)
  */
 final class AskAssistant extends Message
 {
@@ -49,12 +50,14 @@ final class AskAssistant extends Message
      * @param  Actor&Trooper  $actor
      * @param  list<array{question: string, answer: string}>  $history  Earlier exchanges, oldest first.
      * @param  (Closure(string): void)|null  $on_answer_text  Receives the answer text as it streams.
+     * @param  (Closure(string, array<string, mixed>): void)|null  $on_lookup  Gets each tool call.
      */
     public function __construct(
         private readonly Actor $actor,
         private readonly string $question,
         private readonly array $history = [],
         private readonly ?Closure $on_answer_text = null,
+        private readonly ?Closure $on_lookup = null,
     ) {}
 
     public function handle(AssistantSettings $settings, ClaudeClient $claude): AssistantReply
@@ -133,6 +136,7 @@ final class AskAssistant extends Message
         $prompt = new AssistantPrompt($pages, $model);
         $messages = $prompt->messages($this->history, $this->question);
         $max_rounds = (int) config('plugins.assistant.max_tool_rounds');
+        $made = [];
 
         for ($round = 0; ; $round++)
         {
@@ -147,8 +151,13 @@ final class AskAssistant extends Message
                 return $response;
             }
 
+            foreach (AssistantTools::calls($response['content']) as $call)
+            {
+                $this->on_lookup?->__invoke($call['name'], (array) ($call['input'] ?? []));
+            }
+
             $messages[] = ['role' => 'assistant', 'content' => $response['content']];
-            $messages[] = ['role' => 'user', 'content' => AssistantTools::run($response['content'])];
+            $messages[] = ['role' => 'user', 'content' => AssistantTools::run($response['content'], $made)];
         }
     }
 

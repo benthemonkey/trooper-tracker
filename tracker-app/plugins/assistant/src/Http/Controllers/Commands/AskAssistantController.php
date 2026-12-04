@@ -13,9 +13,9 @@ use TroopTracker\Plugins\Assistant\Support\AssistantReply;
 
 /**
  * Answers one question from the Ask drawer as a server-sent event stream, in the format Laravel's
- * response()->eventStream() writes (so @laravel/stream-svelte reads it): a "delta" event for each
- * piece of the answer as Claude writes it, then one "done" event with the final reply, then the
- * "</stream>" end marker.
+ * response()->eventStream() writes (so @laravel/stream-svelte reads it): a "status" event each
+ * time Ask looks something up, a "delta" event for each piece of the answer as Claude writes it,
+ * then one "done" event with the final reply, then the "</stream>" end marker.
  *
  * Written by hand rather than with eventStream(), which needs a generator: the answer arrives
  * through a callback from inside the tool loop.
@@ -38,6 +38,7 @@ class AskAssistantController extends Controller
                 question: $question,
                 history: $history,
                 on_answer_text: fn (string $text) => $this->send('delta', ['text' => $text]),
+                on_lookup: fn (string $tool, array $input) => $this->send('status', ['text' => $this->lookup($tool, $input)]),
             );
 
             $this->send('done', $this->payload($reply));
@@ -88,6 +89,25 @@ class AskAssistantController extends Controller
             'status' => $reply->outcome->value,
             'message' => $this->message($reply->outcome),
         ];
+    }
+
+    /**
+     * What the drawer shows while a tool runs.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    private function lookup(string $tool, array $input): string
+    {
+        return match ($tool === 'get_tracker_rules' ? ($input['topic'] ?? null) : $tool)
+        {
+            'search_faq' => __('assistant::assistant.Searching the Help page...'),
+            'troop_counting' => __('assistant::assistant.Checking how troops are counted...'),
+            'event_types' => __('assistant::assistant.Checking the event types...'),
+            'milestones_and_rank' => __('assistant::assistant.Checking milestones and rank...'),
+            'hours_and_charity' => __('assistant::assistant.Checking how hours and charity are counted...'),
+            'sign_ups' => __('assistant::assistant.Checking the sign-up rules...'),
+            default => __('assistant::assistant.Looking that up...'),
+        };
     }
 
     private function message(AskOutcome $outcome): string

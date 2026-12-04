@@ -68,6 +68,8 @@ describe('AssistantViewModel', () => {
         const seen: Array<string | null> = [];
         const streamEvents = vi.fn(async ({ onEvent }) => {
             const frame = (event: string) => ({ event, id: null, data: '' });
+            onEvent({ text: 'Searching the Help page...' }, frame('status'));
+            seen.push(vm.status);
             onEvent({ text: 'Open ' }, frame('delta'));
             seen.push(vm.exchanges[0].answer);
             onEvent({ text: 'My acc' }, frame('delta'));
@@ -82,9 +84,10 @@ describe('AssistantViewModel', () => {
         vm.draft = 'Hi?';
         await vm.ask();
 
-        expect(seen).toEqual(['Open ', 'Open My acc']);
+        expect(seen).toEqual(['Searching the Help page...', 'Open ', 'Open My acc']);
         expect(vm.exchanges[0].answer).toBe('Open My account.');
         expect(vm.isWriting(vm.exchanges[0])).toBe(false);
+        expect(vm.status).toBeNull();
     });
 
     it('replaces streamed text with the notice when the reply fails or is declined', async () => {

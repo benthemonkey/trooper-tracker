@@ -57,26 +57,47 @@ final class AssistantTools
     }
 
     /**
-     * Runs every tool call in one response; all results go back in a single user turn.
+     * Runs every tool call in one response; all results go back in a single user turn. A call
+     * already made earlier in the question (same tool, same input) isn't run again: its result
+     * says to use the one above, so Claude moves on to answering.
      *
      * @param  array<int, array<string, mixed>>  $content  The assistant response's content blocks.
+     * @param  array<string, true>  $made  The calls made so far for this question; updated.
      * @return list<array<string, mixed>>
      */
-    public static function run(array $content): array
+    public static function run(array $content, array &$made = []): array
     {
         $results = [];
 
-        foreach ($content as $block)
+        foreach (self::calls($content) as $block)
         {
-            if (($block['type'] ?? null) !== 'tool_use')
-            {
-                continue;
-            }
+            $key = $block['name'].' '.json_encode($block['input'] ?? null);
 
-            $results[] = self::result($block);
+            $results[] = isset($made[$key])
+                ? [
+                    'type' => 'tool_result',
+                    'tool_use_id' => $block['id'],
+                    'content' => 'You already looked this up; the result is above. Answer from it.',
+                ]
+                : self::result($block);
+            $made[$key] = true;
         }
 
         return $results;
+    }
+
+    /**
+     * The tool calls in a response's content blocks.
+     *
+     * @param  array<int, array<string, mixed>>  $content
+     * @return list<array<string, mixed>>
+     */
+    public static function calls(array $content): array
+    {
+        return array_values(array_filter(
+            $content,
+            fn (array $block): bool => ($block['type'] ?? null) === 'tool_use',
+        ));
     }
 
     /**

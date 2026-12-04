@@ -76,6 +76,32 @@ class AskAssistantTest extends TestCase
         $this->assertSame($reply->answer, $streamed);
     }
 
+    public function test_a_repeated_lookup_is_not_run_again(): void
+    {
+        $this->claude->queue(
+            FakeClaudeClient::toolCall('get_tracker_rules', ['topic' => 'troop_counting'], 'toolu_1'),
+            FakeClaudeClient::toolCall('get_tracker_rules', ['topic' => 'troop_counting'], 'toolu_2'),
+            FakeClaudeClient::answer('Attended troops count.'),
+        );
+        $lookups = [];
+
+        AskAssistant::call(
+            actor: $this->trooper,
+            question: 'How are troops counted?',
+            on_lookup: function (string $tool, array $input) use (&$lookups): void
+            {
+                $lookups[] = [$tool, $input];
+            },
+        );
+
+        $this->assertSame([['get_tracker_rules', ['topic' => 'troop_counting']], ['get_tracker_rules', ['topic' => 'troop_counting']]], $lookups);
+        $first = $this->claude->requests[1]['messages'][2]['content'][0];
+        $repeat = $this->claude->requests[2]['messages'][4]['content'][0];
+        $this->assertStringContainsString('ATTENDED', strtoupper($first['content']));
+        $this->assertSame('toolu_2', $repeat['tool_use_id']);
+        $this->assertStringContainsString('already looked this up', $repeat['content']);
+    }
+
     public function test_sends_only_the_question_and_recent_exchanges(): void
     {
         $this->claude->queue(FakeClaudeClient::answer('Sure.'));

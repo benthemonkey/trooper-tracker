@@ -27,15 +27,20 @@ class AssistantRoutesTest extends TestCase
         RateLimiter::clear('assistant:minute:'.$this->trooper->id);
     }
 
-    public function test_streams_the_answer_then_the_final_reply(): void
+    public function test_streams_lookups_the_answer_then_the_final_reply(): void
     {
-        $this->claude->queue(FakeClaudeClient::answer('Open My account, Costumes tab.', ['account']));
+        $this->claude->queue(
+            FakeClaudeClient::toolCall('search_faq', ['query' => 'costume']),
+            FakeClaudeClient::answer('Open My account, Costumes tab.', ['account']),
+        );
 
         $response = $this->actingAs($this->trooper)
             ->postJson(route('plugins.assistant.ask'), ['question' => 'How do I change my costume?'])
             ->assertOk()
             ->assertHeader('Content-Type', 'text/event-stream; charset=utf-8');
         $events = $this->events($response->streamedContent());
+
+        $this->assertSame(['event' => 'status', 'data' => ['text' => 'Searching the Help page...']], $events[0]);
 
         $deltas = array_filter($events, fn (array $event): bool => $event['event'] === 'delta');
         $this->assertGreaterThan(1, count($deltas));

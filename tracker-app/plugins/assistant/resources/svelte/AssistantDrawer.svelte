@@ -164,7 +164,7 @@
             {:else if exchange.notice !== null}
                 <div class="alert alert-secondary mb-0">{exchange.notice}</div>
             {:else}
-                <div class="text-muted"><i class="fa fa-fw fa-spinner fa-spin me-1"></i>{t('Looking that up...')}</div>
+                <div class="text-muted"><i class="fa fa-fw fa-spinner fa-spin me-1"></i>{vm.status ?? t('Looking that up...')}</div>
             {/if}
         {/each}
 
