@@ -128,7 +128,7 @@ final class AskAssistant extends Message
     /**
      * The tool loop. Returns Claude's last response.
      *
-     * @param  array<string, array{label: string, description: string, url: string}>  $pages
+     * @param  array<string, array{label: string, notes: string, url: string}>  $pages
      * @return array<string, mixed>
      */
     private function converse(ClaudeClient $claude, string $model, array $pages): array
@@ -205,7 +205,7 @@ final class AskAssistant extends Message
 
     /**
      * @param  array<string, mixed>|null  $response
-     * @param  array<string, array{label: string, description: string, url: string}>  $pages
+     * @param  array<string, array{label: string, notes: string, url: string}>  $pages
      */
     private function reply(?array $response, array $pages): AssistantReply
     {

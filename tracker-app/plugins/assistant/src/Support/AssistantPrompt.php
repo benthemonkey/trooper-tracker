@@ -13,7 +13,7 @@ namespace TroopTracker\Plugins\Assistant\Support;
 final class AssistantPrompt
 {
     /**
-     * @param  array<string, array{label: string, description: string, url: string}>  $pages
+     * @param  array<string, array{label: string, notes: string, url: string}>  $pages
      */
     public function __construct(
         private readonly array $pages,
@@ -157,15 +157,18 @@ final class AssistantPrompt
         for steps.
 
         How to answer:
-        - Base every answer on what your tools return. Use search_faq for how-to, where-is and
-          policy questions, and get_tracker_rules for how this tracker counts or decides things
-          (troop counts, club credit, milestones, rank, hours, charity, sign-up statuses). Look
-          things up before answering any question about the tracker; never guess how it works.
-          When the two disagree, get_tracker_rules is right: it reads the live settings.
+        - Base every answer on the page notes below and what your tools return. The page notes say
+          what each page offers and how to use it: answer questions about doing something on a
+          page from them. Use search_faq for this garrison's own policies and for anything the
+          page notes don't cover, and get_tracker_rules for how this tracker counts or decides
+          things (troop counts, club credit, milestones, rank, hours, charity, sign-up statuses).
+          When the page notes don't settle a question about the tracker, look it up before
+          answering; never guess how it works. When sources disagree, get_tracker_rules is right:
+          it reads the live settings.
         - Make every lookup you need at once, in one turn: call several tools together (they run
           at the same time), then answer. Look again only if the results left the question open,
           and never repeat a lookup you already made.
-        - If the tools don't cover the question, say you don't know and suggest the Help page or
+        - If the page notes and tools don't cover the question, say you don't know and suggest the Help page or
           asking command staff. Never invent features, menus, rules, people or dates.
         - You can't see this member's own records (their troops, sign-ups or costumes) and you
           can't change anything. When they ask about their own record, explain where to look.
@@ -184,11 +187,18 @@ final class AssistantPrompt
     private function context(): string
     {
         $today = now(config('tracker.calendar.timezone'))->format('l, F j, Y');
-        $lines = ["Today is {$today}.", '', 'Pages you can send the member to (key: what it is):'];
+        $lines = [
+            "Today is {$today}.",
+            '',
+            'Page notes: the pages you can send the member to. Each starts with its key and the name'
+            .' members see, then what it offers and how it is used.',
+        ];
 
         foreach ($this->pages as $key => $page)
         {
-            $lines[] = "- {$key}: {$page['description']}";
+            $lines[] = '';
+            $lines[] = "## {$key}: {$page['label']}";
+            $lines[] = $page['notes'];
         }
 
         return implode("\n", $lines);

@@ -2,9 +2,18 @@
 
 Adds an **Ask** button to the navbar. A member types a question ("how do I add a costume?",
 "why doesn't my troop show yet?") and gets a short answer from Claude, with a **Take me there**
-button for the page that helps. Answers come from two places only: the garrison's FAQ (staff edit
-it at **Command Staff > FAQ**) and the tracker's own live settings, so "how are troops counted?"
-is answered from this site's event types and rules, not from another garrison's.
+button for the page that helps. Answers come from three places only:
+
+- **Page notes** (`guide/pages.md`, shipped with the plugin): what each page offers and how people
+  use it, in its own button and tab names: how to sign up, join stand-by, add a guest, create an
+  event by pasting the request message. Notes on staff tools reach only staff.
+- **The garrison's FAQ** (staff edit it at **Command Staff > FAQ**): this garrison's own policies
+  and anything the notes don't cover.
+- **The tracker's live settings**, so "how are troops counted?" is answered from this site's
+  event types and rules, not from another garrison's.
+
+How the software works belongs in the page notes, so every garrison gets it and it changes with
+the feature; what a garrison decides belongs in its FAQ. When a page changes, update its notes.
 
 Ask is read-only. It can't see a member's records or change anything, and it sends Claude only
 the question and the last few exchanges of the conversation: no names, emails or troop history.
@@ -45,6 +54,12 @@ member to "press Save" on a box the FAQ doesn't say can be changed). Most of the
 look-ups, so the drawer says what Ask is checking while they run. The answer then streams in:
 Haiku's appears a few words at a time, Sonnet's short answers usually arrive in one piece.
 
+With the page notes (measured the same day, Sonnet): the same ten questions still cost about a
+cent each. The notes make the cached part of the request bigger (about 8,000 tokens for an event
+coordinator), but most how-to questions are now answered from them with no look-up, in 1 to 3
+seconds (14 page questions for members and event coordinators averaged 3.1 seconds). A question
+that arrives after the cache has expired (5 minutes) costs 2 to 3 cents.
+
 The estimate on the usage page uses the per-token prices in `config/config.php`; update them when
 Anthropic's prices change. A model not listed there is costed at a high fallback rate, so the cap
 still holds.
@@ -70,8 +85,10 @@ still holds.
     (`GetTrackerRules`). It is told these win over the FAQ.
 
   Claude answers as structured JSON: the answer and up to two page keys. The keys come from a
-  role-aware list of about 25 pages (`PageCatalogue`); the server builds the URLs, so an answer
-  can only link to a page the member may open.
+  role-aware list of about 30 pages (`PageCatalogue`); the server builds the URLs, so an answer
+  can only link to a page the member may open. Each page's notes come from `guide/pages.md`
+  ("## key", with "### event_creator", "### moderator" or "### administrator" sections for staff
+  tools) and go into the cached part of the instructions, filtered to the member's access.
 - **Spend guardrails.** The monthly cap, the per-member limits, a short `max_tokens` (1,500), a
   500-character question limit, the last three exchanges only, low effort, and prompt caching
   (the instructions and tools are cached across questions, and each tool round reads the one
@@ -90,7 +107,7 @@ still holds.
 ## Privacy
 
 Ask sends Anthropic the member's question, the last three questions and answers of the same
-conversation, the FAQ entries it looks up and the tracker's rules. It never sends the member's
+conversation, the page notes, the FAQ entries it looks up and the tracker's rules. It never sends the member's
 name, email, troops or any other record. The drawer tells members their question goes to Claude
 (Anthropic) and to leave out personal details. Usage is stored per member per day as counts and
 tokens only; feedback is stored without the member. Garrisons should mention Ask in their privacy
