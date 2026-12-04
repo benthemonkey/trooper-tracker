@@ -1,17 +1,18 @@
 <script lang="ts">
     import { onMount, tick } from 'svelte';
-    import { AssistantViewModel, type Http } from './models/AssistantViewModel.svelte';
+    import { AssistantViewModel, type Http, type StreamEvents } from './models/AssistantViewModel.svelte';
     import type { DrawerProps } from './models/types';
 
     interface Props extends DrawerProps {
         http?: Http;
+        streamEvents?: StreamEvents;
     }
 
-    let { http, ...props }: Props = $props();
+    let { http, streamEvents, ...props }: Props = $props();
 
     // The props are fixed for the page's life: the server renders them once into data-props.
     // svelte-ignore state_referenced_locally
-    const vm = new AssistantViewModel(props, http);
+    const vm = new AssistantViewModel(props, http, undefined, streamEvents);
     const t = (key: string, replace = {}) => vm.t(key, replace);
 
     const examples = [
@@ -44,6 +45,16 @@
         await tick();
         scrollToEnd();
     }
+
+    // Follow the answer as it is written, unless the member has scrolled up to read.
+    $effect(() => {
+        const last = vm.exchanges[vm.exchanges.length - 1];
+        void last?.answer;
+
+        if (log && vm.is_asking && log.scrollHeight - log.scrollTop - log.clientHeight < 80) {
+            scrollToEnd();
+        }
+    });
 
     async function askExample(question: string): Promise<void> {
         vm.draft = t(question);
@@ -118,7 +129,11 @@
         {#each vm.exchanges as exchange, index (index)}
             <div class="assistant-question align-self-end border rounded px-3 py-2">{exchange.question}</div>
 
-            {#if exchange.answer !== null}
+            {#if exchange.answer !== null && vm.isWriting(exchange)}
+                <div class="assistant-reply">
+                    <div class="assistant-answer assistant-writing">{exchange.answer}</div>
+                </div>
+            {:else if exchange.answer !== null}
                 <div class="assistant-reply">
                     <div class="assistant-answer">{exchange.answer}</div>
 
@@ -206,5 +221,30 @@
     :global(.assistant-answer) {
         white-space: pre-line;
         overflow-wrap: anywhere;
+    }
+
+    /* A blinking caret after the text while the answer is still being written. */
+    .assistant-writing::after {
+        content: '';
+        display: inline-block;
+        width: 0.5em;
+        height: 1em;
+        margin-left: 0.15em;
+        vertical-align: text-bottom;
+        background: currentColor;
+        animation: assistant-caret 1s steps(1) infinite;
+    }
+
+    @keyframes assistant-caret {
+        50% {
+            opacity: 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .assistant-writing::after {
+            animation: none;
+            opacity: 0.5;
+        }
     }
 </style>

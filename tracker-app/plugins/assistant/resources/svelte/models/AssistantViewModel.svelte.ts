@@ -1,5 +1,6 @@
+import { StreamResponseError, streamJsonEvents } from '@laravel/stream-svelte';
 import { translate, type Replacements } from '$lib/translate';
-import type { AskResponse, DrawerProps, Exchange } from './types';
+import type { AskEvent, AskResponse, DrawerProps, Exchange } from './types';
 
 /** After this many questions the drawer asks the member to start over, to keep each request small. */
 export const MAX_EXCHANGES = 10;
@@ -8,9 +9,15 @@ const STORAGE_KEY = 'assistant.conversation';
 
 export type Http = (url: string, init: RequestInit) => Promise<Response>;
 
+/** Posts a body and reads server-sent JSON events back (@laravel/stream-svelte's streamJsonEvents). */
+export type StreamEvents = typeof streamJsonEvents;
+
 /**
  * The Ask drawer: the conversation, sending questions and ratings, and keeping the conversation
  * in sessionStorage so it survives the full page load a "Take me there" button causes.
+ *
+ * A question is answered as a stream (AskAssistantController): "delta" events carry the answer
+ * as Claude writes it, then a "done" event has the final reply, which replaces the streamed text.
  */
 export class AssistantViewModel {
     is_open = $state(false);
@@ -18,10 +25,13 @@ export class AssistantViewModel {
     exchanges: Exchange[] = $state([]);
     is_asking = $state(false);
 
+    private asking: AbortController | null = null;
+
     constructor(
         private readonly props: DrawerProps,
         private readonly http: Http = (url, init) => fetch(url, init),
         private readonly storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null = sessionStorageOrNull(),
+        private readonly streamEvents: StreamEvents = streamJsonEvents,
     ) {
         this.exchanges = this.restore();
     }
@@ -56,7 +66,13 @@ export class AssistantViewModel {
         this.is_open = false;
     }
 
+    /** True while this exchange's answer is still being written. */
+    isWriting(exchange: Exchange): boolean {
+        return this.is_asking && exchange === this.exchanges[this.exchanges.length - 1];
+    }
+
     startOver(): void {
+        this.asking?.abort();
         this.exchanges = [];
         this.draft = '';
         this.storage?.removeItem(STORAGE_KEY);
@@ -75,20 +91,40 @@ export class AssistantViewModel {
         this.draft = '';
         this.is_asking = true;
 
-        try {
-            const reply = await this.post<AskResponse>(this.props.ask_url, { question, history });
+        const asking = new AbortController();
+        this.asking = asking;
+        let reply: AskResponse | null = null;
 
-            if ('answer' in reply) {
-                exchange.answer = reply.answer;
-                exchange.pages = reply.pages;
-            } else {
-                exchange.notice = reply.message;
+        try {
+            await this.streamEvents<AskEvent, { question: string; history: typeof history }>({
+                url: this.props.ask_url,
+                body: { question, history },
+                signal: asking.signal,
+                csrfToken: csrfToken() || undefined,
+                // Laravel answers errors (validation, an expired session) as JSON; the stream doesn't depend on it.
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                onEvent: (event, frame) => {
+                    if (frame.event === 'delta' && 'text' in event) {
+                        exchange.answer = (exchange.answer ?? '') + event.text;
+                    } else if (frame.event === 'done' && 'status' in event) {
+                        reply = event;
+                    }
+                },
+            });
+
+            this.settle(exchange, reply);
+        } catch (error) {
+            if (asking.signal.aborted) {
+                return;
             }
-        } catch {
-            exchange.notice = this.t("Ask couldn't answer just now. Please try again in a moment.");
+
+            this.settle(exchange, null, error);
         } finally {
-            this.is_asking = false;
-            this.save();
+            if (this.asking === asking) {
+                this.asking = null;
+                this.is_asking = false;
+                this.save();
+            }
         }
     }
 
@@ -109,6 +145,19 @@ export class AssistantViewModel {
         } catch {
             // A lost rating isn't worth bothering the member about.
         }
+    }
+
+    /** Puts the final reply in place of the streamed text, or a notice when there isn't one. */
+    private settle(exchange: Exchange, reply: AskResponse | null, error: unknown = null): void {
+        if (reply !== null && 'answer' in reply) {
+            exchange.answer = reply.answer;
+            exchange.pages = reply.pages;
+
+            return;
+        }
+
+        exchange.answer = null;
+        exchange.notice = reply?.message ?? errorMessage(error) ?? this.t("Ask couldn't answer just now. Please try again in a moment.");
     }
 
     /** Answered exchanges only, so a failed question isn't sent back as context. */
@@ -160,6 +209,21 @@ export class AssistantViewModel {
         } catch {
             // Private browsing can refuse storage; the conversation then lasts until the next page.
         }
+    }
+}
+
+/** The server's own message for a refused request, such as a question that is too long. */
+function errorMessage(error: unknown): string | null {
+    if (!(error instanceof StreamResponseError) || error.status >= 500) {
+        return null;
+    }
+
+    try {
+        const body = JSON.parse(error.body) as { message?: unknown };
+
+        return typeof body.message === 'string' ? body.message : null;
+    } catch {
+        return null;
     }
 }
 

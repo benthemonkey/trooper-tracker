@@ -16,10 +16,13 @@ export interface AssistantPage {
     url: string;
 }
 
-/** What POST /plugins/assistant/ask returns (AskAssistantController). */
+/** The final reply: the "done" event of POST /plugins/assistant/ask (AskAssistantController). */
 export type AskResponse =
     | { status: 'answered'; answer: string; pages: AssistantPage[] }
     | { status: string; message: string };
+
+/** One event of the answer stream: a piece of the answer ("delta") or the final reply ("done"). */
+export type AskEvent = { text: string } | AskResponse;
 
 /** One question and what came back. */
 export interface Exchange {

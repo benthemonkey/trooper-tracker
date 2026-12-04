@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AssistantViewModel, MAX_EXCHANGES } from '../../resources/svelte/models/AssistantViewModel.svelte';
 import type { DrawerProps, Exchange } from '../../resources/svelte/models/types';
+import { answered, sse } from './sse';
 
 const props: DrawerProps = {
     ask_url: '/plugins/assistant/ask',
@@ -25,22 +26,34 @@ function memoryStorage(initial: Record<string, string> = {}) {
     };
 }
 
+/** Answers the next ask from the stream; questions go through @laravel/stream-svelte's fetch. */
+function stubFetch(...responses: Response[]) {
+    const fetch = vi.fn();
+    responses.forEach((response) => fetch.mockResolvedValueOnce(response));
+    vi.stubGlobal('fetch', fetch);
+
+    return fetch;
+}
+
 describe('AssistantViewModel', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
     it('sends the question with earlier answered exchanges and shows the answer', async () => {
-        const http = vi.fn().mockResolvedValue(
-            json({ status: 'answered', answer: 'Open My account.', pages: [{ key: 'account', label: 'My account', url: '/account' }] }),
-        );
+        const fetch = stubFetch(answered('Open My account.', [{ key: 'account', label: 'My account', url: '/account' }]));
         const earlier: Exchange[] = [
             { question: 'Q1', answer: 'A1', pages: [], notice: null, rating: null },
             { question: 'Q2', answer: null, pages: [], notice: 'Busy', rating: null },
         ];
-        const vm = new AssistantViewModel(props, http, memoryStorage({ 'assistant.conversation': JSON.stringify(earlier) }));
+        const vm = new AssistantViewModel(props, vi.fn(), memoryStorage({ 'assistant.conversation': JSON.stringify(earlier) }));
 
         vm.draft = '  How do I add a costume?  ';
         await vm.ask();
 
-        const [url, init] = http.mock.calls[0];
+        const [url, init] = fetch.mock.calls[0];
         expect(url).toBe('/plugins/assistant/ask');
+        expect(init.method).toBe('POST');
         expect(JSON.parse(init.body)).toEqual({
             question: 'How do I add a costume?',
             history: [{ question: 'Q1', answer: 'A1' }],
@@ -51,25 +64,69 @@ describe('AssistantViewModel', () => {
         expect(vm.is_asking).toBe(false);
     });
 
-    it('shows the server message when Ask is resting or limited', async () => {
-        const http = vi.fn().mockResolvedValue(json({ status: 'paused_for_month', message: 'Resting.' }));
-        const vm = new AssistantViewModel(props, http, memoryStorage());
+    it('shows the answer as it is written, then the final reply', async () => {
+        const seen: Array<string | null> = [];
+        const streamEvents = vi.fn(async ({ onEvent }) => {
+            const frame = (event: string) => ({ event, id: null, data: '' });
+            onEvent({ text: 'Open ' }, frame('delta'));
+            seen.push(vm.exchanges[0].answer);
+            onEvent({ text: 'My acc' }, frame('delta'));
+            seen.push(vm.exchanges[0].answer);
+            expect(vm.isWriting(vm.exchanges[0])).toBe(true);
+            onEvent({ status: 'answered', answer: 'Open My account.', pages: [] }, frame('done'));
+
+            return true;
+        });
+        const vm = new AssistantViewModel(props, vi.fn(), memoryStorage(), streamEvents);
+
+        vm.draft = 'Hi?';
+        await vm.ask();
+
+        expect(seen).toEqual(['Open ', 'Open My acc']);
+        expect(vm.exchanges[0].answer).toBe('Open My account.');
+        expect(vm.isWriting(vm.exchanges[0])).toBe(false);
+    });
+
+    it('replaces streamed text with the notice when the reply fails or is declined', async () => {
+        stubFetch(sse([['delta', { text: 'Half an ans' }], ['done', { status: 'declined', message: 'Sorry.' }]]));
+        const vm = new AssistantViewModel(props, vi.fn(), memoryStorage());
 
         vm.draft = 'Hi?';
         await vm.ask();
 
         expect(vm.exchanges[0].answer).toBeNull();
-        expect(vm.exchanges[0].notice).toBe('Resting.');
+        expect(vm.exchanges[0].notice).toBe('Sorry.');
     });
 
-    it('shows a friendly notice when the request fails', async () => {
-        const http = vi.fn().mockResolvedValue(new Response('<html>', { status: 500 }));
-        const vm = new AssistantViewModel(props, http, memoryStorage());
+    it('shows the server message when Ask is resting, limited or the question is refused', async () => {
+        stubFetch(
+            sse([['done', { status: 'paused_for_month', message: 'Resting.' }]]),
+            json({ message: 'The question may not be greater than 500 characters.' }, 422),
+        );
+        const vm = new AssistantViewModel(props, vi.fn(), memoryStorage());
 
         vm.draft = 'Hi?';
         await vm.ask();
+        vm.draft = 'Again?';
+        await vm.ask();
+
+        expect(vm.exchanges[0].answer).toBeNull();
+        expect(vm.exchanges[0].notice).toBe('Resting.');
+        expect(vm.exchanges[1].notice).toBe('The question may not be greater than 500 characters.');
+    });
+
+    it('shows a friendly notice when the request fails or the stream ends early', async () => {
+        stubFetch(new Response('<html>', { status: 500 }), sse([['delta', { text: 'Cut o' }]]));
+        const vm = new AssistantViewModel(props, vi.fn(), memoryStorage());
+
+        vm.draft = 'Hi?';
+        await vm.ask();
+        vm.draft = 'Again?';
+        await vm.ask();
 
         expect(vm.exchanges[0].notice).toBe("Ask couldn't answer just now. Please try again in a moment.");
+        expect(vm.exchanges[1].answer).toBeNull();
+        expect(vm.exchanges[1].notice).toBe("Ask couldn't answer just now. Please try again in a moment.");
     });
 
     it('refuses empty, too long or overflowing questions', async () => {
@@ -92,7 +149,8 @@ describe('AssistantViewModel', () => {
 
     it('keeps the conversation across pages until the member starts over', async () => {
         const storage = memoryStorage();
-        const http = vi.fn().mockResolvedValue(json({ status: 'answered', answer: 'Yes.', pages: [] }));
+        stubFetch(answered('Yes.'));
+        const http = vi.fn();
         const vm = new AssistantViewModel(props, http, storage);
 
         vm.draft = 'Hi?';

@@ -55,6 +55,27 @@ class AskAssistantTest extends TestCase
         $this->assertStringContainsString('Open My account, then the Costumes tab.', $tool_result['content']);
     }
 
+    public function test_streams_only_the_answer_text_of_the_final_reply(): void
+    {
+        $this->claude->queue(
+            FakeClaudeClient::toolCall('search_faq', ['query' => 'costume']),
+            FakeClaudeClient::answer("Open \"My account\",\nthen Costumes.", ['account']),
+        );
+        $streamed = '';
+
+        $reply = AskAssistant::call(
+            actor: $this->trooper,
+            question: 'How do I add a costume?',
+            on_answer_text: function (string $text) use (&$streamed): void
+            {
+                $streamed .= $text;
+            },
+        );
+
+        $this->assertSame("Open \"My account\",\nthen Costumes.", $streamed);
+        $this->assertSame($reply->answer, $streamed);
+    }
+
     public function test_sends_only_the_question_and_recent_exchanges(): void
     {
         $this->claude->queue(FakeClaudeClient::answer('Sure.'));

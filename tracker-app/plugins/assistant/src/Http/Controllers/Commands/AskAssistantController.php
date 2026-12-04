@@ -5,37 +5,89 @@ declare(strict_types=1);
 namespace TroopTracker\Plugins\Assistant\Http\Controllers\Commands;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use TroopTracker\Plugins\Assistant\Enums\AskOutcome;
 use TroopTracker\Plugins\Assistant\Http\Requests\AskAssistantRequest;
 use TroopTracker\Plugins\Assistant\Messages\Commands\AskAssistant;
+use TroopTracker\Plugins\Assistant\Support\AssistantReply;
 
 /**
- * Answers one question from the Ask drawer, as JSON.
+ * Answers one question from the Ask drawer as a server-sent event stream, in the format Laravel's
+ * response()->eventStream() writes (so @laravel/stream-svelte reads it): a "delta" event for each
+ * piece of the answer as Claude writes it, then one "done" event with the final reply, then the
+ * "</stream>" end marker.
+ *
+ * Written by hand rather than with eventStream(), which needs a generator: the answer arrives
+ * through a callback from inside the tool loop.
  */
 class AskAssistantController extends Controller
 {
-    public function __invoke(AskAssistantRequest $request): JsonResponse
+    public function __invoke(AskAssistantRequest $request): StreamedResponse
     {
-        $reply = AskAssistant::call(
-            actor: $request->user(),
-            question: trim($request->validated('question')),
-            history: $request->history(),
-        );
+        $trooper = $request->user();
+        $question = trim($request->validated('question'));
+        $history = $request->history();
 
+        return response()->stream(function () use ($trooper, $question, $history): void
+        {
+            // Finish the question even if the member closes the page, so its cost is recorded.
+            ignore_user_abort(true);
+
+            $reply = AskAssistant::call(
+                actor: $trooper,
+                question: $question,
+                history: $history,
+                on_answer_text: fn (string $text) => $this->send('delta', ['text' => $text]),
+            );
+
+            $this->send('done', $this->payload($reply));
+            $this->send('update', '</stream>');
+        }, 200, [
+            'Content-Type' => 'text/event-stream',
+            'Cache-Control' => 'no-cache',
+            'X-Accel-Buffering' => 'no',
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>|string  $data
+     */
+    private function send(string $event, array|string $data): void
+    {
+        if (connection_aborted())
+        {
+            return;
+        }
+
+        echo "event: {$event}\n";
+        echo 'data: '.(is_string($data) ? $data : json_encode($data, JSON_THROW_ON_ERROR))."\n\n";
+
+        if (ob_get_level() > 0)
+        {
+            ob_flush();
+        }
+
+        flush();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function payload(AssistantReply $reply): array
+    {
         if ($reply->outcome === AskOutcome::ANSWERED)
         {
-            return response()->json([
+            return [
                 'status' => $reply->outcome->value,
                 'answer' => $reply->answer,
                 'pages' => $reply->pages,
-            ]);
+            ];
         }
 
-        return response()->json([
+        return [
             'status' => $reply->outcome->value,
             'message' => $this->message($reply->outcome),
-        ], $reply->outcome === AskOutcome::FAILED ? 502 : 200);
+        ];
     }
 
     private function message(AskOutcome $outcome): string

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TroopTracker\Plugins\Assistant\Messages\Commands;
 
 use App\Models\Trooper;
+use Closure;
 use Hyperdrive\Contracts\Actor;
 use Hyperdrive\Message;
 use Illuminate\Support\Facades\Log;
@@ -14,6 +15,7 @@ use TroopTracker\Plugins\Assistant\Contracts\ClaudeClient;
 use TroopTracker\Plugins\Assistant\Enums\AskOutcome;
 use TroopTracker\Plugins\Assistant\Messages\Queries\GetAssistantMonthSpend;
 use TroopTracker\Plugins\Assistant\Models\AssistantUsage;
+use TroopTracker\Plugins\Assistant\Support\AnswerStream;
 use TroopTracker\Plugins\Assistant\Support\AssistantPrompt;
 use TroopTracker\Plugins\Assistant\Support\AssistantReply;
 use TroopTracker\Plugins\Assistant\Support\AssistantSettings;
@@ -30,7 +32,11 @@ use TroopTracker\Plugins\Assistant\Support\PageCatalogue;
  * trooper, a short answer (max_tokens) and a fixed number of tool rounds. Every response's tokens
  * are added to the trooper's usage row, even when the question then fails.
  *
- * @method static AssistantReply call(Actor $actor, string $question, array $history = [])
+ * With $on_answer_text, Claude's replies are streamed and the answer text is passed on as it is
+ * written, so the drawer can show it right away. The returned reply is the final word: links are
+ * only known at the end, and a reply that fails or is declined after some text replaces it.
+ *
+ * @method static AssistantReply call(Actor $actor, string $question, array $history = [], ?Closure $on_answer_text = null)
  */
 final class AskAssistant extends Message
 {
@@ -42,11 +48,13 @@ final class AskAssistant extends Message
     /**
      * @param  Actor&Trooper  $actor
      * @param  list<array{question: string, answer: string}>  $history  Earlier exchanges, oldest first.
+     * @param  (Closure(string): void)|null  $on_answer_text  Receives the answer text as it streams.
      */
     public function __construct(
         private readonly Actor $actor,
         private readonly string $question,
         private readonly array $history = [],
+        private readonly ?Closure $on_answer_text = null,
     ) {}
 
     public function handle(AssistantSettings $settings, ClaudeClient $claude): AssistantReply
@@ -128,7 +136,10 @@ final class AskAssistant extends Message
 
         for ($round = 0; ; $round++)
         {
-            $response = $claude->send($prompt->request($messages, last_round: $round >= $max_rounds));
+            $response = $claude->send(
+                $prompt->request($messages, last_round: $round >= $max_rounds),
+                $this->answerTextRelay(),
+            );
             $this->count($model, $response['usage'] ?? []);
 
             if (($response['stop_reason'] ?? null) !== 'tool_use' || $round >= $max_rounds)
@@ -139,6 +150,32 @@ final class AskAssistant extends Message
             $messages[] = ['role' => 'assistant', 'content' => $response['content']];
             $messages[] = ['role' => 'user', 'content' => AssistantTools::run($response['content'])];
         }
+    }
+
+    /**
+     * A fresh decoder per response, so text from a round that ends in a tool call can't run into
+     * the next one.
+     *
+     * @return (Closure(string): void)|null
+     */
+    private function answerTextRelay(): ?Closure
+    {
+        if ($this->on_answer_text === null)
+        {
+            return null;
+        }
+
+        $stream = new AnswerStream;
+
+        return function (string $delta) use ($stream): void
+        {
+            $text = $stream->push($delta);
+
+            if ($text !== '')
+            {
+                ($this->on_answer_text)($text);
+            }
+        };
     }
 
     /**

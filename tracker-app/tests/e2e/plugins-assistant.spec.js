@@ -33,12 +33,19 @@ test.describe('Ask', () => {
         await expect(askRow(page)).toContainText('Enabled');
 
         try {
+            // The answer streams as server-sent events: pieces of text, then the final reply.
+            const answer = 'Open My account and pick the Costumes tab.';
+            const events = [
+                ['delta', { text: 'Open My account ' }],
+                ['delta', { text: 'and pick the Costumes tab.' }],
+                ['done', { status: 'answered', answer, pages: [{ key: 'account', label: 'My account', url: '/account' }] }],
+                ['update', '</stream>'],
+            ];
             await page.route('**/plugins/assistant/ask', (route) => route.fulfill({
-                json: {
-                    status: 'answered',
-                    answer: 'Open My account and pick the Costumes tab.',
-                    pages: [{ key: 'account', label: 'My account', url: '/account' }],
-                },
+                contentType: 'text/event-stream',
+                body: events
+                    .map(([event, data]) => `event: ${event}\ndata: ${typeof data === 'string' ? data : JSON.stringify(data)}\n\n`)
+                    .join(''),
             }));
 
             await page.goto('/faq');

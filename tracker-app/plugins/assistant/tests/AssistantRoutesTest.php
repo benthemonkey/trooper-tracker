@@ -27,18 +27,26 @@ class AssistantRoutesTest extends TestCase
         RateLimiter::clear('assistant:minute:'.$this->trooper->id);
     }
 
-    public function test_answers_a_question_as_json(): void
+    public function test_streams_the_answer_then_the_final_reply(): void
     {
         $this->claude->queue(FakeClaudeClient::answer('Open My account, Costumes tab.', ['account']));
 
-        $this->actingAs($this->trooper)
+        $response = $this->actingAs($this->trooper)
             ->postJson(route('plugins.assistant.ask'), ['question' => 'How do I change my costume?'])
             ->assertOk()
-            ->assertJson([
-                'status' => 'answered',
-                'answer' => 'Open My account, Costumes tab.',
-                'pages' => [['key' => 'account', 'label' => 'My account', 'url' => route('account.index')]],
-            ]);
+            ->assertHeader('Content-Type', 'text/event-stream; charset=utf-8');
+        $events = $this->events($response->streamedContent());
+
+        $deltas = array_filter($events, fn (array $event): bool => $event['event'] === 'delta');
+        $this->assertGreaterThan(1, count($deltas));
+        $this->assertSame('Open My account, Costumes tab.', implode('', array_column(array_column($deltas, 'data'), 'text')));
+
+        $this->assertSame(['event' => 'update', 'data' => '</stream>'], array_pop($events));
+        $this->assertSame(['event' => 'done', 'data' => [
+            'status' => 'answered',
+            'answer' => 'Open My account, Costumes tab.',
+            'pages' => [['key' => 'account', 'label' => 'My account', 'url' => route('account.index')]],
+        ]], array_pop($events));
     }
 
     public function test_says_when_ask_is_resting_for_the_month(): void
@@ -50,11 +58,16 @@ class AssistantRoutesTest extends TestCase
             AssistantUsage::COST => 2.0,
         ]);
 
-        $this->actingAs($this->trooper)
+        $content = $this->actingAs($this->trooper)
             ->postJson(route('plugins.assistant.ask'), ['question' => 'Hi?'])
             ->assertOk()
-            ->assertJson(['status' => 'paused_for_month'])
-            ->assertJsonPath('message', fn (string $message): bool => str_contains($message, '1st of next month'));
+            ->streamedContent();
+        $done = $this->events($content)[0];
+
+        $this->assertSame('done', $done['event']);
+        $this->assertSame('paused_for_month', $done['data']['status']);
+        $this->assertStringContainsString('1st of next month', $done['data']['message']);
+        $this->assertSame([], $this->claude->requests);
     }
 
     public function test_rejects_long_questions(): void
@@ -113,5 +126,23 @@ class AssistantRoutesTest extends TestCase
             ->get(route('plugins.assistant.admin.index'))
             ->assertOk()
             ->assertSee('Member feedback');
+    }
+
+    /**
+     * Splits a server-sent event stream into its events, decoding JSON data.
+     *
+     * @return list<array{event: string, data: mixed}>
+     */
+    private function events(string $content): array
+    {
+        $events = [];
+
+        foreach (array_filter(explode("\n\n", $content)) as $frame)
+        {
+            preg_match('/^event: (.*)\ndata: (.*)$/s', $frame, $match);
+            $events[] = ['event' => $match[1], 'data' => json_decode($match[2], true) ?? $match[2]];
+        }
+
+        return $events;
     }
 }

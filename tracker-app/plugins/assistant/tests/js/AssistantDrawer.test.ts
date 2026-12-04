@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AssistantDrawer from '../../resources/svelte/AssistantDrawer.svelte';
 import type { DrawerProps } from '../../resources/svelte/models/types';
+import { answered } from './sse';
 
 const props: DrawerProps = {
     ask_url: '/plugins/assistant/ask',
@@ -28,6 +29,10 @@ describe('AssistantDrawer', () => {
         document.body.innerHTML = '';
     });
 
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
     it('opens from the navbar button and closes with Escape', async () => {
         const { container } = render(AssistantDrawer, { ...props, http: vi.fn() });
         const drawer = container.querySelector('#assistant-drawer') as HTMLElement;
@@ -41,31 +46,31 @@ describe('AssistantDrawer', () => {
     });
 
     it('asks an example question and offers the page as a link', async () => {
-        const http = vi.fn().mockResolvedValue(new Response(JSON.stringify({
-            status: 'answered',
-            answer: 'Open My account, Costumes tab.',
-            pages: [{ key: 'account', label: 'My account', url: '/account' }],
-        }), { status: 200 }));
-        render(AssistantDrawer, { ...props, http });
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+            answered('Open My account, Costumes tab.', [{ key: 'account', label: 'My account', url: '/account' }]),
+        ));
+        render(AssistantDrawer, { ...props, http: vi.fn() });
         await fireEvent.click(openButton());
 
         await fireEvent.click(screen.getByRole('button', { name: 'How do I add a costume?' }));
 
-        expect(await screen.findByText('Open My account, Costumes tab.')).toBeTruthy();
-        const link = screen.getByRole('link', { name: 'Take me there: My account' });
+        // The link comes with the final reply, after the answer has streamed in.
+        const link = await screen.findByRole('link', { name: 'Take me there: My account' });
+        expect(screen.getByText('Open My account, Costumes tab.')).toBeTruthy();
         expect(link.getAttribute('href')).toBe('/account');
     });
 
     it('sends the question on Enter', async () => {
-        const http = vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: 'answered', answer: 'Yes.', pages: [] }), { status: 200 }));
-        render(AssistantDrawer, { ...props, http });
+        const fetch = vi.fn().mockResolvedValue(answered('Yes.'));
+        vi.stubGlobal('fetch', fetch);
+        render(AssistantDrawer, { ...props, http: vi.fn() });
         await fireEvent.click(openButton());
 
         const box = screen.getByLabelText('Your question');
         await fireEvent.input(box, { target: { value: 'Can I bring a guest?' } });
         await fireEvent.keyDown(box, { key: 'Enter' });
 
-        expect(http).toHaveBeenCalledTimes(1);
+        expect(fetch).toHaveBeenCalledTimes(1);
         expect(await screen.findByText('Yes.')).toBeTruthy();
     });
 });

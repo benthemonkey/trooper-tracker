@@ -260,7 +260,10 @@ component mounted there stays put while Inertia changes pages. Text comes in thr
 (`TranslationService::groups('hello::widget')`) and goes through `translate()` from
 `$lib/translate`, since the page's `lang` prop doesn't have the plugin's groups. Vitest runs
 `plugins/*/tests/js/**/*.test.ts` and `npm run check` covers the plugin's files. Uploaded plugins
-aren't built, so this is for plugins in `tracker-app/plugins/` only. The Ask plugin is an example.
+aren't built, so this is for plugins in `tracker-app/plugins/` only. An npm package the plugin's
+front end imports goes in the app's `package.json`, since the app builds it; unlike a Composer
+package, every site installs it whether or not the plugin is on, so keep such packages small. The Ask plugin is
+an example (it uses `@laravel/stream-svelte` to read its streamed answers).
 
 ---
 
