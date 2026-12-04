@@ -545,6 +545,20 @@ class ShowEventControllerTest extends TestCase
             ->where('shifts.0.sign_up.hint', __('events.Full. You\'d be #:place on stand-by, and move up in order if someone going cancels.', ['place' => 3])));
     }
 
+    public function test_invoke_sends_the_configured_upload_hint(): void
+    {
+        $trooper = Trooper::factory()->asActive()->withVerifiedEmail()->create();
+        $event = Event::factory()->create();
+
+        $this->actingAs($trooper)->get(route('events.display', ['event' => $event->id]))
+            ->assertInertia(fn (Assert $page) => $page->where('uploads.hint', null));
+
+        config(['tracker.upload_hint' => 'Upload 1-2 photos here.']);
+
+        $this->actingAs($trooper)->get(route('events.display', ['event' => $event->id]))
+            ->assertInertia(fn (Assert $page) => $page->where('uploads.hint', 'Upload 1-2 photos here.'));
+    }
+
     public function test_invoke_says_how_many_spots_are_left(): void
     {
         [$trooper, $event, $event_shift] = $this->shiftTheTrooperCanSignUpFor([Event::TROOPERS_ALLOWED => 3]);

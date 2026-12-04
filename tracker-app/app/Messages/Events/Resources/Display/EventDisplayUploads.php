@@ -24,7 +24,7 @@ class EventDisplayUploads extends JsonResource
     }
 
     /**
-     * @return array{instructional: list<array<string, mixed>>, mission_review: list<array<string, mixed>>, upload_url: string}
+     * @return array{instructional: list<array<string, mixed>>, mission_review: list<array<string, mixed>>, upload_url: string, hint: string|null}
      */
     public function toArray(Request $request): array
     {
@@ -39,6 +39,7 @@ class EventDisplayUploads extends JsonResource
             'instructional' => $this->rows($instructional),
             'mission_review' => $this->rows($mission_review),
             'upload_url' => route('events.upload-image', ['event' => $this->resource]),
+            'hint' => config('tracker.upload_hint') ?: null,
         ];
     }
 

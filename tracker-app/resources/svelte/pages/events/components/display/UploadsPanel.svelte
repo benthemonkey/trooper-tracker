@@ -33,6 +33,6 @@
     </div>
 </div>
 
-<UploadZone {vm} url={uploads.upload_url} {default_instructional} />
+<UploadZone {vm} url={uploads.upload_url} hint={uploads.hint} {default_instructional} />
 
 <PhotoModal bind:url={viewing} alt={t("Event photo")} />

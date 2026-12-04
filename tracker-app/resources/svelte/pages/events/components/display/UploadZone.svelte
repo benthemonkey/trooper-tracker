@@ -7,10 +7,11 @@
     interface Props {
         vm: EventDisplayViewModel;
         url: string;
+        hint: string | null;
         default_instructional: boolean;
     }
 
-    let { vm, url, default_instructional }: Props = $props();
+    let { vm, url, hint, default_instructional }: Props = $props();
 
     let upload_type = $state(untrack(() => (default_instructional ? "instructional" : "troop")));
     let dragging = $state(false);
@@ -65,6 +66,9 @@
             </label>
         </div>
         <div id="upload-type-help" class="form-text">{t("Instructional: maps, parking and directions.")}</div>
+        {#if hint && !default_instructional}
+            <div class="form-text">{hint}</div>
+        {/if}
     </fieldset>
 
     <button type="button"

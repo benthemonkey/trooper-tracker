@@ -96,6 +96,13 @@ Configuration reference for all `.env` variables in Troop Tracker.
 - **Values**: `true`, `false`
 - **When to change**: Set to `false` if most of your events are open to the same organizations
 
+### TRACKER_UPLOAD_HINT
+- **Purpose**: One line of guidance under the upload type buttons on an event page, once the event has started
+- **Required**: No
+- **Default**: empty (nothing shown)
+- **Values**: Plain text, shown as written (not translated)
+- **When to change**: Set to steer troopers, for example `Upload 1-2 photos here; put the rest on our Facebook page.`
+
 ### TRACKER_NAVBAR_ICON
 - **Purpose**: Garrison emblem shown at the top left of every page
 - **Required**: No

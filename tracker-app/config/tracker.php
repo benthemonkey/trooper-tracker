@@ -109,6 +109,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Photo Upload Hint
+    |--------------------------------------------------------------------------
+    |
+    | One line of guidance under the upload type buttons on an event page, shown
+    | once the event has started. Leave empty for none. It is shown as written,
+    | so it is not translated.
+    |
+    */
+
+    'upload_hint' => env('TRACKER_UPLOAD_HINT', ''),
+
+    /*
+    |--------------------------------------------------------------------------
     | Navbar Icon
     |--------------------------------------------------------------------------
     |

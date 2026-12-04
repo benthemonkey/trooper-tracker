@@ -209,6 +209,7 @@ export type DisplayUploads = {
     instructional: DisplayUpload[];
     mission_review: DisplayUpload[];
     upload_url: string;
+    hint: string | null;
 };
 
 export type DisplayTools = {
