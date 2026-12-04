@@ -32,15 +32,18 @@ package and turns the plugin on.
 
 ## What it costs
 
-Measured on 2026-12-04 with the Midwest Garrison FAQ (64 entries) and ten typical questions:
+Measured on 2026-12-04 with the Midwest Garrison FAQ (64 entries) and ten typical questions, at
+most two rounds of look-ups:
 
 | Model | Per question | 300 questions a month | Whole answer |
 |-------|--------------|-----------------------|--------------|
-| `claude-sonnet-5-5` | about 1.4 cents | about $4 | 5 to 10 seconds |
-| `claude-haiku-5-5` | about 0.04 cents | about 10 cents | 2 to 6 seconds |
+| `claude-sonnet-5-5` | about 1 cent | about $3 | 2 to 6.5 seconds, 4.4 on average |
+| `claude-haiku-5-5` | about 0.03 cents | about 10 cents | 1 to 3.5 seconds, 2.2 on average |
 
-The answer streams, so members see the first words sooner: after the FAQ lookup (a second or
-two), Sonnet starts writing about 2 seconds later and Haiku about 1 second later.
+Sonnet's answers were all right; Haiku's were nearly as good, with small slips (it once told a
+member to "press Save" on a box the FAQ doesn't say can be changed). Most of the wait is the
+look-ups, so the drawer says what Ask is checking while they run. The answer then streams in:
+Haiku's appears a few words at a time, Sonnet's short answers usually arrive in one piece.
 
 The estimate on the usage page uses the per-token prices in `config/config.php`; update them when
 Anthropic's prices change. A model not listed there is costed at a high fallback rate, so the cap
@@ -60,7 +63,7 @@ still holds.
   Laravel's `response()->eventStream()` writes: `delta` events with the answer text as Claude
   writes it (`AnswerStream` pulls it out of the JSON reply as it arrives), then one `done` event
   with the final reply and its links. The drawer reads it with `streamJsonEvents` from
-  `@laravel/stream-svelte`. Claude may call two read-only tools, at most four rounds per question:
+  `@laravel/stream-svelte`. Claude may call two read-only tools, at most two rounds of look-ups per question:
   - `search_faq`: the five best-matching FAQ entries (`SearchFaqs`).
   - `get_tracker_rules`: how this tracker counts troops, credits clubs, awards milestones and
     rank, counts hours and charity, and handles sign-ups, built from its event types and settings
