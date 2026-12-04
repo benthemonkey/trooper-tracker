@@ -1,0 +1,96 @@
+# Ask (help assistant) plugin
+
+Adds an **Ask** button to the navbar. A member types a question ("how do I add a costume?",
+"why doesn't my troop show yet?") and gets a short answer from Claude, with a **Take me there**
+button for the page that helps. Answers come from two places only: the garrison's FAQ (staff edit
+it at **Command Staff > FAQ**) and the tracker's own live settings, so "how are troops counted?"
+is answered from this site's event types and rules, not from another garrison's.
+
+Ask is read-only. It can't see a member's records or change anything, and it sends Claude only
+the question and the last few exchanges of the conversation: no names, emails or troop history.
+
+The plugin is off until an administrator enables it (**Command Staff > Plugins**, or
+`php artisan plugins:enable assistant`). See [docs/PLUGINS.md](../../../docs/PLUGINS.md) for how
+plugins are managed.
+
+## Configuration
+
+You need an Anthropic API account. Create an API key just for this plugin and give it a monthly
+spend limit in the Anthropic Console, as a backstop to the cap below.
+
+| Setting | Type | Fallback | Purpose |
+|---------|------|----------|---------|
+| **Claude API key** (`api_key`) | secret | `ANTHROPIC_API_KEY` | Without a key Ask says it is turned off. |
+| **Model** (`model`) | text | `claude-sonnet-5-5` | `claude-haiku-5-5` is about 1/40th the cost and nearly as good for FAQ answers; `claude-opus-5-5` costs about twice Sonnet. |
+| **Monthly spending cap** (`monthly_cap`) | number | 20 | US dollars. When the month's estimated cost reaches it, Ask says it is resting until the 1st. 0 turns Ask off. |
+| **Questions per member per minute** (`questions_per_minute`) | number | 5 | |
+| **Questions per member per day** (`questions_per_day`) | number | 20 | |
+
+The plugin needs the `anthropic-ai/sdk` Composer package (the official Anthropic PHP SDK),
+declared in its own `composer.json`. When a site enables the plugin, the next deploy installs the
+package and turns the plugin on.
+
+## What it costs
+
+Measured on 2026-12-04 with the Midwest Garrison FAQ (64 entries) and ten typical questions:
+
+| Model | Per question | 300 questions a month | Time to answer |
+|-------|--------------|-----------------------|----------------|
+| `claude-sonnet-5-5` | about 1.4 cents | about $4 | 5 to 10 seconds |
+| `claude-haiku-5-5` | about 0.04 cents | about 10 cents | 2 to 6 seconds |
+
+The estimate on the usage page uses the per-token prices in `config/config.php`; update them when
+Anthropic's prices change. A model not listed there is costed at a high fallback rate, so the cap
+still holds.
+
+## What it adds
+
+- **Navbar button and drawer.** An Ask item in the navbar (`navbar.member-links` slot) opens a
+  drawer on Blade and Svelte pages alike. The drawer is a Svelte component built from
+  `resources/svelte/assistant.ts` and mounted outside the Inertia root (`page.scripts` slot), so
+  the conversation stays open across Inertia page changes and is kept in the browser's
+  sessionStorage across full page loads. After 10 questions it asks the member to start over.
+  Active members only.
+- **`POST /plugins/assistant/ask`.** Runs `AskAssistant`: the spend checks, then a tool loop on
+  the Claude Messages API. Claude may call two read-only tools, at most four rounds per question:
+  - `search_faq`: the five best-matching FAQ entries (`SearchFaqs`).
+  - `get_tracker_rules`: how this tracker counts troops, credits clubs, awards milestones and
+    rank, counts hours and charity, and handles sign-ups, built from its event types and settings
+    (`GetTrackerRules`). It is told these win over the FAQ.
+
+  Claude answers as structured JSON: the answer and up to two page keys. The keys come from a
+  role-aware list of about 25 pages (`PageCatalogue`); the server builds the URLs, so an answer
+  can only link to a page the member may open.
+- **Spend guardrails.** The monthly cap, the per-member limits, a short `max_tokens` (1,500), a
+  500-character question limit, the last three exchanges only, low effort, and prompt caching
+  (the instructions and tools are cached across questions, and each tool round reads the one
+  before it). Every response's tokens and estimated cost are added to the member's row for the
+  day (`tt_trooper_assistant_usage`), even when the question then fails.
+- **Refusals.** Requests opt in to the API's server-side fallback (`fallbacks: "default"`), so a
+  question the chosen model declines for policy reasons is retried on its fallback model. One
+  that is still declined gets a polite "can't help with that".
+- **Feedback.** A thumbs up or down under each answer is stored in `tt_assistant_feedback` with
+  the question and answer but not who asked.
+- **Usage page.** `/plugins/assistant/admin` (administrators): this month's estimated cost
+  against the cap, questions per day for the last 30 days, and the latest feedback. A card on the
+  Command Staff dashboard links to it.
+- **System Check rows.** The SDK is installed; an API key is set.
+
+## Privacy
+
+Ask sends Anthropic the member's question, the last three questions and answers of the same
+conversation, the FAQ entries it looks up and the tracker's rules. It never sends the member's
+name, email, troops or any other record. The drawer tells members their question goes to Claude
+(Anthropic) and to leave out personal details. Usage is stored per member per day as counts and
+tokens only; feedback is stored without the member. Garrisons should mention Ask in their privacy
+policy.
+
+## Tests
+
+```bash
+php artisan test plugins/assistant/tests    # skipped without anthropic-ai/sdk
+npx vitest run plugins/assistant/tests/js   # the drawer and its view model
+npx playwright test plugins-assistant       # skipped where the plugin can't be enabled
+```
+
+The PHP tests replace the Claude client with `FakeClaudeClient`, so nothing is sent to Anthropic.
