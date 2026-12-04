@@ -94,7 +94,7 @@ class AskAssistantTest extends TestCase
             },
         );
 
-        $this->assertSame([['get_tracker_rules', ['topic' => 'troop_counting']], ['get_tracker_rules', ['topic' => 'troop_counting']]], $lookups);
+        $this->assertSame([['get_tracker_rules', ['topic' => 'troop_counting']]], $lookups);
         $first = $this->claude->requests[1]['messages'][2]['content'][0];
         $repeat = $this->claude->requests[2]['messages'][4]['content'][0];
         $this->assertStringContainsString('ATTENDED', strtoupper($first['content']));

@@ -153,7 +153,10 @@ final class AskAssistant extends Message
 
             foreach (AssistantTools::calls($response['content']) as $call)
             {
-                $this->on_lookup?->__invoke($call['name'], (array) ($call['input'] ?? []));
+                if (!isset($made[AssistantTools::key($call)]))
+                {
+                    $this->on_lookup?->__invoke($call['name'], (array) ($call['input'] ?? []));
+                }
             }
 
             $messages[] = ['role' => 'assistant', 'content' => $response['content']];

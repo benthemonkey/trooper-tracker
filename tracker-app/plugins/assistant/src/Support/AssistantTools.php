@@ -71,7 +71,7 @@ final class AssistantTools
 
         foreach (self::calls($content) as $block)
         {
-            $key = $block['name'].' '.json_encode($block['input'] ?? null);
+            $key = self::key($block);
 
             $results[] = isset($made[$key])
                 ? [
@@ -84,6 +84,16 @@ final class AssistantTools
         }
 
         return $results;
+    }
+
+    /**
+     * Identifies a call by its tool and input, to spot one made before.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    public static function key(array $block): string
+    {
+        return $block['name'].' '.json_encode($block['input'] ?? null);
     }
 
     /**
