@@ -149,6 +149,13 @@ then
     log "enable sentry plugin"
     idle_artisan plugins:enable sentry
 fi
+#   Ask (help assistant) only where .env has an Anthropic key; like Sentry, it waits for its
+#   package until tt-staging-update.sh has installed it. It sends Claude no member data.
+if [ -n "$(env_value ANTHROPIC_API_KEY)" ]
+then
+    log "enable assistant plugin"
+    idle_artisan plugins:enable assistant
+fi
 checkpoint seed
 
 log "check counts"

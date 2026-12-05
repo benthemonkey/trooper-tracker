@@ -33,24 +33,26 @@ FRONT_END_PATHS=(tracker-app/resources tracker-app/package.json tracker-app/pack
 say() { printf '==> %s\n' "$*"; }
 die() { printf 'tt-staging-update failed: %s\n' "$*" >&2; exit 1; }
 
-# Sentry is on where .env has a DSN: the server, not the local rehearsal (tt-staging-refresh.sh
-# turns it on in each rebuilt copy). Run from tracker-app.
+# Sentry is on where .env has a DSN, Ask where it has an Anthropic key: the server, not the local
+# rehearsal (tt-staging-refresh.sh turns them on in each rebuilt copy). Run from tracker-app.
 wants_sentry() { grep -qE "^SENTRY_(BROWSER_)?DSN=[\"']?[^\"' ]" .env; }
+wants_ask() { grep -qE "^ANTHROPIC_API_KEY=[\"']?[^\"' ]" .env; }
 
-# The app's packages plus the Sentry plugin's, with upstream's deploy tooling
-# (bin/plugin-packages.sh, as deploy.sh uses it): turn the plugin on in the live DB, where it
-# waits until its package is installed, save what enabled plugins need, install it all in one
+# The app's packages plus those of the Sentry and Ask plugins, with upstream's deploy tooling
+# (bin/plugin-packages.sh, as deploy.sh uses it): turn the plugins on in the live DB, where they
+# wait until their packages are installed, save what enabled plugins need, install it all in one
 # Composer run (core packages held at composer.lock), then turn on what was waiting. If the
-# plugin package can't be installed, the site still deploys without it.
-install_with_sentry()
+# plugin packages can't be installed, the site still deploys without them.
+install_with_plugins()
 {
     local PLUGIN_DEPLOY_DIR="$PWD/storage/app/plugin-deploy" COMPOSER_BIN="$COMPOSER"
     mkdir -p "$PLUGIN_DEPLOY_DIR"
     export COMPOSER_MEMORY_LIMIT=1G
 
-    say "plugin packages: enable sentry, list what plugins need"
+    say "plugin packages: enable sentry and ask where configured, list what plugins need"
     "$PHP" artisan config:clear --no-interaction
-    "$PHP" artisan plugins:enable sentry --no-interaction \
+    { ! wants_sentry || "$PHP" artisan plugins:enable sentry --no-interaction; } \
+        && { ! wants_ask || "$PHP" artisan plugins:enable assistant --no-interaction; } \
         && "$PHP" artisan plugins:packages --write --no-interaction \
         || say "WARNING: could not update the plugin package list; using the saved one"
 
@@ -105,9 +107,9 @@ main()
     db=$(grep -E '^DB_DATABASE=' .env | tail -n 1 | cut -d= -f2- | tr -d "\"'")
     [[ "$db" =~ $DB_PATTERN ]] || die ".env DB_DATABASE ($db) does not match $DB_PATTERN"
 
-    if wants_sentry
+    if wants_sentry || wants_ask
     then
-        install_with_sentry
+        install_with_plugins
     else
         say "composer install"
         rm -f composer.plugins.json composer.plugins.lock
