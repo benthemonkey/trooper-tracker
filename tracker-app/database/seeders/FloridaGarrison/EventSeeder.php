@@ -508,7 +508,7 @@ class EventSeeder extends Seeder
 
         $event->status = $legacy->closed ? EventStatus::CLOSED : EventStatus::OPEN;
 
-        //  the event coordinator, so they can keep managing it (Midwest's TT1.0 has createdBy)
+        //  the event coordinator, so they can keep managing it (some TT1.0 installs have createdBy)
         $created_by = (int) ($legacy->createdBy ?? 0);
         $event->created_id = isset($this->trooper_ids[$created_by]) && $created_by !== $this->placeholder_id
             ? $created_by
