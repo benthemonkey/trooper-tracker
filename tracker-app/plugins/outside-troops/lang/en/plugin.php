@@ -23,6 +23,8 @@ return [
     'Place and city, for example: Navy Pier, Chicago, IL' => 'Place and city, for example: Navy Pier, Chicago, IL',
     'Request Troop Credit' => 'Request Troop Credit',
     'Request credit' => 'Request credit',
+    'Request credit for a troop with another garrison' => 'Request credit for a troop with another garrison',
+    'Request credit for an old troop' => 'Request credit for an old troop',
     'Something else? Contact command staff.' => 'Something else? Contact command staff.',
     'Troops from :date on are in the tracker already. Go back and search for it by its name.' => 'Troops from :date on are in the tracker already. Go back and search for it by its name.',
     'Troops from before the tracker may be missing.' => 'Troops from before the tracker may be missing.',

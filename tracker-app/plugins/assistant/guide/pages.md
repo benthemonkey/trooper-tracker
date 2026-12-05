@@ -73,7 +73,8 @@ For a troop the member attended but never signed up for in the tracker. Steps: s
 was (or search by title or venue) and press Find, pick the event, pick the shift and costume ("No
 costume / not sure" is fine), choose which clubs should get credit, and describe something that
 proves they were there (who else trooped, what they wore, something that happened, or a link to
-photos). Then press "Request credit". Only completed events are listed; if theirs isn't, they
+photos). Then press "Request credit". Only completed events in the tracker are listed. For a
+troop that isn't, use the other troop credit pages in this list if there are any; otherwise they
 should contact command staff. The event's coordinator confirms first, then a moderator makes the
 final call. The request's progress shows on My account, Credit Requests tab.
 

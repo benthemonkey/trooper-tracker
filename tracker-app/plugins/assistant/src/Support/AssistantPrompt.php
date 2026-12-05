@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace TroopTracker\Plugins\Assistant\Support;
 
+use App\Plugins\PluginManager;
+use App\Plugins\PluginManifest;
+
 /**
  * Builds the Messages API request for one question, and reads Claude's structured answer.
  *
@@ -187,12 +190,18 @@ final class AssistantPrompt
     private function context(): string
     {
         $today = now(config('tracker.calendar.timezone'))->format('l, F j, Y');
-        $lines = [
-            "Today is {$today}.",
-            '',
-            'Page notes: the pages you can send the member to. Each starts with its key and the name'
-            .' members see, then what it offers and how it is used.',
-        ];
+        $lines = ["Today is {$today}."];
+        $off = $this->featuresOff();
+
+        if ($off !== [])
+        {
+            $lines[] = 'Optional features turned off on this site: '.implode(', ', $off).'. FAQ entries'
+                .' about them don\'t apply here: never suggest them.';
+        }
+
+        $lines[] = '';
+        $lines[] = 'Page notes: the pages you can send the member to. Each starts with its key and the'
+            .' name members see, then what it offers and how it is used.';
 
         foreach ($this->pages as $key => $page)
         {
@@ -202,5 +211,19 @@ final class AssistantPrompt
         }
 
         return implode("\n", $lines);
+    }
+
+    /**
+     * The names of the plugins this site has but hasn't turned on. The default FAQ describes
+     * some of them (the HoloNet), so Claude needs to know they aren't there.
+     *
+     * @return list<string>
+     */
+    private function featuresOff(): array
+    {
+        $plugins = app(PluginManager::class);
+        $off = array_diff_key($plugins->all(), $plugins->enabled());
+
+        return array_values(array_map(fn (PluginManifest $manifest): string => $manifest->name, $off));
     }
 }

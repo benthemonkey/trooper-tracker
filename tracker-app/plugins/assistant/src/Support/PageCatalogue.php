@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace TroopTracker\Plugins\Assistant\Support;
 
 use App\Models\Trooper;
+use App\Plugins\PluginManager;
+use App\Plugins\PluginManifest;
 use Illuminate\Support\Facades\Route;
 
 /**
  * The pages Ask may send a member to. Claude only ever picks a key from this list; the URL is
  * built here, for the signed-in trooper, so an answer can't link anywhere else.
  *
- * Notes (guide/pages.md) are written for Claude and go into its instructions; labels are for
- * members.
+ * Notes (guide/pages.md, and guide/assistant.md in other plugins) are written for Claude and go
+ * into its instructions; labels are for members.
  */
 final class PageCatalogue
 {
@@ -70,32 +72,34 @@ final class PageCatalogue
 
     /**
      * Pages this trooper may open, keyed by page key, with the notes on each that their access
-     * lets them see.
+     * lets them see: the tracker's own pages, then pages enabled plugins describe.
      *
      * @return array<string, array{label: string, notes: string, url: string}>
      */
     public static function for(Trooper $trooper): array
     {
-        $notes = self::notes();
         $pages = [];
 
-        foreach (self::entries() as $key => [$route, $label, $who])
+        foreach (self::corePages() + self::pluginPages() as $key => $page)
         {
-            if (!Route::has($route) || !self::allows($trooper, $who))
+            [$route, $query] = array_pad(explode('?', $page['route'], 2), 2, '');
+
+            if (!Route::has($route) || !self::allows($trooper, $page['who']))
             {
                 continue;
             }
 
+            parse_str($query, $parameters);
             $sections = array_filter(
-                $notes[$key] ?? [],
+                $page['notes'],
                 fn (string $role): bool => self::allows($trooper, $role),
                 ARRAY_FILTER_USE_KEY,
             );
 
             $pages[$key] = [
-                'label' => __('assistant::pages.'.$label),
+                'label' => $page['label'],
                 'notes' => implode("\n\n", $sections),
-                'url' => self::url($route, $trooper),
+                'url' => self::url($route, $parameters, $trooper),
             ];
         }
 
@@ -103,32 +107,120 @@ final class PageCatalogue
     }
 
     /**
-     * guide/pages.md as page key => role => text. Text before a page's first "### role" heading
-     * is for everyone who can open the page.
-     *
-     * @return array<string, array<string, string>>
+     * @return array<string, array{route: string, label: string, who: string, notes: array<string, string>}>
      */
-    private static function notes(): array
+    private static function corePages(): array
     {
-        $markdown = (string) file_get_contents(dirname(__DIR__, 2).'/guide/pages.md');
-        $markdown = (string) preg_replace('/<!--.*?-->/s', '', $markdown);
+        $notes = self::parse(self::read(dirname(__DIR__, 2).'/guide/pages.md'));
         $pages = [];
 
-        foreach (preg_split('/^## /m', $markdown) ?: [] as $page)
+        foreach (self::entries() as $key => [$route, $label, $who])
         {
-            $parts = preg_split('/^### (\w+)\s*$/m', $page, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
-            [$key, $text] = array_pad(explode("\n", array_shift($parts) ?? '', 2), 2, '');
-            $sections = [self::MEMBER => trim($text)];
-
-            foreach (array_chunk($parts, 2) as [$role, $role_text])
-            {
-                $sections[$role] = trim($role_text);
-            }
-
-            $pages[trim($key)] = array_filter($sections);
+            $pages[$key] = [
+                'route' => $route,
+                'label' => __('assistant::pages.'.$label),
+                'who' => $who,
+                'notes' => $notes[$key]['notes'] ?? [],
+            ];
         }
 
         return $pages;
+    }
+
+    /**
+     * Pages from enabled plugins' guide/assistant.md, where each page starts with "route:",
+     * "label:" and "who:" lines, and ":setting" in the text is the plugin's setting (secrets
+     * aside). Labels are translated from the plugin's lang/<locale>/plugin.php.
+     *
+     * @return array<string, array{route: string, label: string, who: string, notes: array<string, string>}>
+     */
+    private static function pluginPages(): array
+    {
+        $plugins = app(PluginManager::class);
+        $pages = [];
+
+        foreach ($plugins->enabled() as $slug => $manifest)
+        {
+            $file = $manifest->path.'/guide/assistant.md';
+
+            if ($slug === 'assistant' || !is_file($file))
+            {
+                continue;
+            }
+
+            $markdown = self::withSettings(self::read($file), $manifest, $plugins->settings($slug));
+
+            foreach (self::parse($markdown) as $key => $page)
+            {
+                $pages[$key] = [
+                    'route' => $page['meta']['route'] ?? '',
+                    'label' => $manifest->translate($page['meta']['label'] ?? $key),
+                    'who' => $page['meta']['who'] ?? self::MEMBER,
+                    'notes' => $page['notes'],
+                ];
+            }
+        }
+
+        return $pages;
+    }
+
+    /**
+     * Markdown as page key => its leading "name: value" lines and its notes by role. Text before
+     * a page's first "### role" heading is for everyone who can open the page.
+     *
+     * @return array<string, array{meta: array<string, string>, notes: array<string, string>}>
+     */
+    private static function parse(string $markdown): array
+    {
+        $pages = [];
+
+        foreach (array_slice(preg_split('/^## /m', $markdown) ?: [], 1) as $page)
+        {
+            $parts = preg_split('/^### (\w+)\s*$/m', $page, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
+            [$key, $text] = array_pad(explode("\n", (string) array_shift($parts), 2), 2, '');
+            $text = ltrim($text);
+            $meta = [];
+
+            while (preg_match('/\A(route|label|who): *(.+?)\s*\n/', $text, $line) === 1)
+            {
+                $meta[$line[1]] = $line[2];
+                $text = substr($text, strlen($line[0]));
+            }
+
+            $notes = [self::MEMBER => trim($text)];
+
+            foreach (array_chunk($parts, 2) as [$role, $role_text])
+            {
+                $notes[$role] = trim($role_text);
+            }
+
+            $pages[trim($key)] = ['meta' => $meta, 'notes' => array_filter($notes)];
+        }
+
+        return $pages;
+    }
+
+    private static function read(string $file): string
+    {
+        return (string) preg_replace('/<!--.*?-->/s', '', (string) file_get_contents($file));
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     */
+    private static function withSettings(string $markdown, PluginManifest $manifest, array $settings): string
+    {
+        $values = [];
+
+        foreach ($manifest->settings as $setting)
+        {
+            if ($setting->type !== 'secret' && is_scalar($settings[$setting->key] ?? null))
+            {
+                $values[':'.$setting->key] = (string) $settings[$setting->key];
+            }
+        }
+
+        return strtr($markdown, $values);
     }
 
     private static function allows(Trooper $trooper, string $who): bool
@@ -140,13 +232,20 @@ final class PageCatalogue
             self::EVENT_CREATOR => $trooper->is_administrator || $trooper->is_moderator
                 || $trooper->is_event_coordinator,
             self::ADMINISTRATOR => $trooper->is_administrator,
+            default => false,
         };
     }
 
-    private static function url(string $route, Trooper $trooper): string
+    /**
+     * @param  array<string, mixed>  $parameters
+     */
+    private static function url(string $route, array $parameters, Trooper $trooper): string
     {
-        return $route === 'service-records.trooper'
-            ? route($route, ['trooper' => $trooper->id])
-            : route($route);
+        if ($route === 'service-records.trooper')
+        {
+            $parameters['trooper'] = $trooper->id;
+        }
+
+        return route($route, $parameters);
     }
 }

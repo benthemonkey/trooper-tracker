@@ -103,6 +103,35 @@ still holds.
   against the cap, questions per day for the last 30 days, and the latest feedback. A card on the
   Command Staff dashboard links to it.
 - **System Check rows.** The SDK is installed; an API key is set.
+- **Optional features that are off.** The instructions name every plugin the site has but hasn't
+  turned on, and say FAQ entries about them don't apply. The default FAQ describes the HoloNet,
+  for example, and without this Ask would send members to it on a site that doesn't run it.
+
+## Notes from other plugins
+
+A plugin that adds pages members ask about can describe them for Ask in its own
+`guide/assistant.md`. While both plugins are enabled, its pages join the page list; turning the
+plugin off or deleting it takes them away. Each page is a `## key` section whose first lines say
+where it is, then the notes, in the same format as `guide/pages.md`:
+
+```markdown
+## outside_troop_other
+route: plugins.outside-troops.form
+label: Request credit for a troop with another garrison
+who: member
+
+What the page is for and how members use it. :host_organization is the plugin's setting.
+
+### moderator
+What only moderators see or do there.
+```
+
+- `route`: a route name, with an optional query string. A page whose route doesn't exist is left
+  out.
+- `label`: the "Take me there" button, translated from the plugin's `lang/<locale>/plugin.php`.
+- `who`: `member` (default), `event_creator`, `moderator` or `administrator`.
+- `:setting_key` in the text becomes the plugin's setting value; secret settings are never
+  filled in. HTML comments are dropped.
 
 ## Privacy
 
