@@ -111,7 +111,7 @@
         <h5 class="offcanvas-title" id="assistant-title">
             <i class="fa fa-fw fa-comments me-1"></i>{t('Ask')}
         </h5>
-        <button type="button" class="btn-close btn-close-white" aria-label={t('Close')} onclick={() => vm.close()}></button>
+        <button type="button" class="btn-close" aria-label={t('Close')} onclick={() => vm.close()}></button>
     </div>
 
     <div class="offcanvas-body d-flex flex-column gap-3" bind:this={log} aria-live="polite">
@@ -206,6 +206,17 @@
 <style>
     .assistant-drawer {
         --bs-offcanvas-width: 420px;
+    }
+
+    /* Darkly's X is already white (btn-close-white would invert it to black), but at 40%
+       opacity it's too faint on the dark header. */
+    .btn-close {
+        opacity: 0.85;
+    }
+
+    .btn-close:hover,
+    .btn-close:focus {
+        opacity: 1;
     }
 
     .assistant-question {
