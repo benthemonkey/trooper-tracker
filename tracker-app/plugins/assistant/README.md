@@ -123,12 +123,12 @@ plugin off or deleting it takes them away. Each page is a `## key` section whose
 where it is, then the notes, in the same format as `guide/pages.md`:
 
 ```markdown
-## outside_troop_other
-route: plugins.outside-troops.form
-label: Request credit for a troop with another garrison
+## costume_library
+route: plugins.costume-library.index
+label: Borrow a costume part
 who: member
 
-What the page is for and how members use it. :host_organization is the plugin's setting.
+What the page is for and how members use it. :lending_officer is the plugin's setting.
 
 ### moderator
 What only moderators see or do there.
