@@ -190,6 +190,18 @@ log "troopers $troopers/$legacy_troopers, events $events/$legacy_events, shifts 
     || fail "sign-ups: $signups imported, $legacy_signups in legacy (tolerance $SIGNUP_TOLERANCE)"
 checkpoint check
 
+#   Keep people logged in across the rebuild: file sessions survive (trooper ids are identical),
+#   but remember-me cookies are checked against tt_troopers.remember_token, which the rebuild
+#   resets. Copy the live copy's tokens over for the same trooper id and email. A failure here
+#   only means people log in again, so it never stops the refresh.
+if q "SELECT 1 FROM \`$ACTIVE\`.tt_troopers LIMIT 1" > /dev/null 2>&1
+then
+    q "UPDATE tt_troopers n JOIN \`$ACTIVE\`.tt_troopers o ON o.id = n.id AND o.email = n.email
+        SET n.remember_token = o.remember_token WHERE o.remember_token IS NOT NULL" \
+        && log "kept remember-me tokens from $ACTIVE" \
+        || log "could not copy remember-me tokens from $ACTIVE (people log in again)"
+fi
+
 if [ "$KEEP_LEGACY" != 1 ]
 then
     #   the legacy tables are only import input; don't leave a second copy of them around
