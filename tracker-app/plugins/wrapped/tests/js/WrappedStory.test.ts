@@ -134,34 +134,6 @@ describe('WrappedStory squad and sharing', () => {
         await fireEvent.click(screen.getByRole('button', { name: 'Done' }));
         expect(screen.queryByRole('img', { name: '2026 Wrapped' })).toBeNull();
     });
-
-    it('offers social links with the copied card on a computer', async () => {
-        const image = 'data:image/png;base64,card';
-        const sharer = {
-            isDesktop: true,
-            share: vi.fn(async () => ({ outcome: 'social' as const, image, copied: Promise.resolve(true) })),
-        };
-        render(WrappedStory, { ...props(), onclose: vi.fn(), sharer: sharer as never });
-
-        await press('End');
-        await tick();
-        await fireEvent.click(screen.getByRole('button', { name: /Share your Wrapped/ }));
-        await tick();
-        await tick();
-
-        expect(screen.getByRole('img', { name: '2026 Wrapped' }).getAttribute('src')).toBe(image);
-        expect(screen.getByText(/Your card is copied/)).toBeTruthy();
-        expect(screen.getByRole('link', { name: /Facebook/ }).getAttribute('href')).toBe('https://www.facebook.com/');
-        expect(screen.getByRole('link', { name: /^ *X *$/ }).getAttribute('href'))
-            .toBe('https://x.com/intent/post?text=2026%20Wrapped');
-        expect(screen.getByRole('link', { name: /Instagram/ }).getAttribute('target')).toBe('_blank');
-
-        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-        await fireEvent.click(screen.getByRole('link', { name: /Instagram/ }));
-        expect(click).toHaveBeenCalledTimes(1);
-        await fireEvent.click(screen.getByRole('link', { name: /Facebook/ }));
-        expect(click).toHaveBeenCalledTimes(1);
-    });
 });
 
 describe('WrappedStory sound', () => {

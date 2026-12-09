@@ -1,13 +1,11 @@
 import { CARD_HEIGHT, CARD_WIDTH, drawShareCard, type ShareCard } from './ShareCard';
 
-export type ShareOutcome = 'shared' | 'preview' | 'social' | 'cancelled' | 'failed';
+export type ShareOutcome = 'shared' | 'preview' | 'cancelled' | 'failed';
 
 export interface ShareResult {
     outcome: ShareOutcome;
     /** The card as a data URL, for showing it when it can't go to a share sheet. */
     image?: string;
-    /** On a computer: settles on whether the card made it to the clipboard, to paste into a post. */
-    copied?: Promise<boolean>;
 }
 
 /** The Troop Tracker app's JavaScript channel to its share sheet, in app versions that have it. */
@@ -20,18 +18,13 @@ export interface SharerDeps {
     app: AppShareChannel | null;
     document: Document;
     font: string;
-    /** A computer (mouse or trackpad) rather than a phone or tablet. */
-    desktop: boolean;
 }
 
 /**
  * Turns a card into a PNG and hands it to the phone's share sheet (Instagram, Facebook and the
  * rest offer "Add to story" there). Inside the Troop Tracker app the app opens its own share
- * sheet. On a computer the system share menu reaches few networks, so the card goes on the
- * clipboard and comes back to show beside links to the networks, to paste it into a post. Where
- * files can't be shared, as in older versions of the app, the card comes back as an image to show
- * full screen: pressing and holding it saves it, a screenshot works too, and a browser can
- * download it.
+ * sheet. Where files can't be shared, as in older versions of the app, the card comes back as an image to show full screen: pressing and holding it saves
+ * it, a screenshot works too, and a browser can download it.
  */
 export class StorySharer {
     private readonly deps: SharerDeps;
@@ -42,12 +35,7 @@ export class StorySharer {
             app: deps.app !== undefined ? deps.app : appChannel(),
             document: deps.document ?? document,
             font: deps.font ?? 'system-ui, sans-serif',
-            desktop: deps.desktop ?? isDesktop(),
         };
-    }
-
-    get isDesktop(): boolean {
-        return this.deps.desktop && !this.deps.app;
     }
 
     async share(card: ShareCard): Promise<ShareResult> {
@@ -62,13 +50,6 @@ export class StorySharer {
             this.deps.app.postMessage(JSON.stringify({ image, filename: card.filename, title: card.title }));
 
             return { outcome: 'shared' };
-        }
-
-        if (this.deps.desktop) {
-            // Copied while the click still counts, but not waited for: a browser may never answer.
-            const copied = this.copyCanvas(canvas);
-
-            return { outcome: 'social', image: canvas.toDataURL('image/png'), copied };
         }
 
         const nav = this.deps.navigator;
@@ -106,11 +87,7 @@ export class StorySharer {
     async copy(card: ShareCard): Promise<boolean> {
         const canvas = this.render(card);
 
-        return canvas ? this.copyCanvas(canvas) : false;
-    }
-
-    private async copyCanvas(canvas: HTMLCanvasElement): Promise<boolean> {
-        if (!this.canCopy) {
+        if (!canvas || !this.canCopy) {
             return false;
         }
 
@@ -141,15 +118,6 @@ export class StorySharer {
 
         return canvas;
     }
-}
-
-/** A fine pointer that can hover, and not an iPad (which says it is a Mac) with a trackpad. */
-function isDesktop(): boolean {
-    const fine = typeof matchMedia === 'function'
-        && matchMedia('(hover: hover) and (pointer: fine)').matches;
-    const ipad = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
-
-    return fine && !ipad;
 }
 
 function appChannel(): AppShareChannel | null {

@@ -1,6 +1,5 @@
 <script lang="ts">
     import { shareCardFor } from '../models/ShareCard';
-    import { socialTargetsFor, type SocialTarget } from '../models/SocialTargets';
     import { reelFor } from '../models/VideoReel';
     import { StorySharer, type ShareResult } from '../models/StorySharer';
     import {
@@ -23,16 +22,12 @@
     let copied: boolean | null = $state(null);
     const filename = $derived(shareCardFor(vm).filename);
 
-    let card_copied = $state(false);
-
     async function share(): Promise<void> {
         is_busy = true;
         vm.is_paused = true;
         copied = null;
-        card_copied = false;
         result = await sharerFor().share(shareCardFor(vm));
         is_busy = false;
-        void result.copied?.then((ok) => (card_copied = ok));
     }
 
     function sharerFor(): StorySharer {
@@ -42,18 +37,6 @@
     }
 
     const can_copy = $derived((sharer ?? new StorySharer()).canCopy);
-    const is_desktop = $derived((sharer ?? new StorySharer()).isDesktop === true);
-    const social_targets = $derived(socialTargetsFor(shareCardFor(vm)));
-
-    // Instagram's site has no paste: the card downloads for its upload button as the site opens.
-    function downloadIfNeeded(target: SocialTarget, image: string): void {
-        if (target.download) {
-            const link = document.createElement('a');
-            link.href = image;
-            link.download = filename;
-            link.click();
-        }
-    }
 
     async function copy(): Promise<void> {
         vm.is_paused = true;
@@ -144,7 +127,7 @@
             onclick={share}>
         <i class="fa fa-fw {is_busy ? 'fa-spinner fa-spin' : 'fa-share-nodes'}"
            aria-hidden="true"></i>
-        {is_desktop ? vm.t('Share your Wrapped') : vm.t('Share to your story')}
+        {vm.t('Share to your story')}
     </button>
     {#if can_video || can_copy}
     <div class="share-more">
@@ -226,50 +209,6 @@
         </div>
     {/if}
 
-    {#if result?.outcome === 'social' && result.image}
-        {@const image = result.image}
-        <div class="preview"
-             {@attach onBody}
-             role="dialog"
-             aria-label={vm.t('Share your Wrapped')}>
-            <img class="social-card"
-                 src={image}
-                 alt={vm.t(':year Wrapped', { year: vm.story.year })} />
-            <p class="line">
-                {card_copied
-                    ? vm.t('Your card is copied. Pick where to post it, then paste it into your post.')
-                    : vm.t('Download your card, then add it to your post.')}
-            </p>
-            <div class="d-flex flex-wrap justify-content-center gap-2">
-                {#each social_targets as target (target.name)}
-                    <a class="btn btn-primary"
-                       href={target.url}
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       onclick={() => downloadIfNeeded(target, image)}>
-                        <i class="fa-brands fa-fw {target.icon}"
-                           aria-hidden="true"></i>
-                        {target.name}
-                    </a>
-                {/each}
-            </div>
-            <div class="d-flex justify-content-center gap-2">
-                <a class="btn btn-outline-light"
-                   href={image}
-                   download={filename}>
-                    <i class="fa fa-fw fa-download"
-                       aria-hidden="true"></i>
-                    {vm.t('Download')}
-                </a>
-                <button type="button"
-                        class="btn btn-outline-light"
-                        onclick={() => (result = null)}>
-                    {vm.t('Done')}
-                </button>
-            </div>
-        </div>
-    {/if}
-
     {#if result?.outcome === 'preview' && result.image}
         <div class="preview"
              {@attach onBody}
@@ -343,10 +282,6 @@
         max-width: 100%;
         border-radius: 0.75rem;
         box-shadow: 0 0 30px rgba(63, 169, 255, 0.45);
-    }
-
-    .preview img.social-card {
-        max-height: 55vh;
     }
 
     .preview img {
