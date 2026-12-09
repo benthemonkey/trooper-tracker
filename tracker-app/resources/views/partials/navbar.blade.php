@@ -1,11 +1,15 @@
 @include('partials.staging-banner'){{-- Midwest only, temporary --}}
-<div class="navbar navbar-expand-lg navbar-dark bg-dark">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark"
+     aria-label="{{ __('layout.Main') }}">
     <div class="container-fluid">
         @include('partials.inc.navbar-brand')
         <button class="navbar-toggler"
                 type="button"
                 data-bs-toggle="collapse"
-                data-bs-target="#navbarNav">
+                data-bs-target="#navbarNav"
+                aria-controls="navbarNav"
+                aria-expanded="false"
+                aria-label="{{ __('layout.Toggle navigation') }}">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse"
@@ -15,7 +19,8 @@
                     <form method="GET"
                           action="{{ route('search.all') }}"
                           class="navbar-search d-flex ms-2 me-auto my-1 my-lg-0 allow-enter-keypress"
-                          role="search">
+                          role="search"
+                          aria-label="{{ __('layout.Site search') }}">
                         <div class="input-group input-group-sm flex-nowrap">
                             <input type="search"
                                    name="q"
@@ -24,7 +29,8 @@
                                    class="form-control form-control-sm"
                                    aria-label="{{ __('layout.Search') }}" />
                             <button type="submit"
-                                    class="btn btn-outline-secondary btn-sm">
+                                    class="btn btn-outline-secondary btn-sm"
+                                    aria-label="{{ __('layout.Search') }}">
                                 <i class="fa fa-fw fa-search"></i>
                             </button>
                         </div>
@@ -32,6 +38,11 @@
                 @endif
             @endauth
             <ul class="navbar-nav navbar-links ms-auto">
+                @auth
+                    @if(Auth::user()->membership_status?->value === 'active')
+                        @pluginSlot('navbar.start')
+                    @endif
+                @endauth
                 @include('partials.inc.navbar-events')
                 @include('partials.inc.navbar-service-records')
                 @auth
@@ -59,4 +70,4 @@
             </ul>
         </div>
     </div>
-</div>
+</nav>

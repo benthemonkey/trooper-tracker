@@ -20,7 +20,12 @@
 
 <div class="row mb-3 gy-2">
     <div class="col-sm-12 col-md-6">
-        <form class="input-group" onsubmit={vm.search} role="search">
+        <form
+            class="input-group"
+            onsubmit={vm.search}
+            role="search"
+            aria-label={t("Search events")}
+        >
             <input
                 type="text"
                 class="form-control"
@@ -72,12 +77,12 @@
     <table class="table table-striped align-middle">
         <thead>
             <tr>
-                <th style="width: 36px;"></th>
+                <th style="width: 36px;"><span class="visually-hidden">{t("Logo")}</span></th>
                 <th>{t("Name")}</th>
                 <th>{t("Shifts")}</th>
                 <th>{t("Organization")}</th>
                 <th>{t("Status")}</th>
-                <th></th>
+                <th><span class="visually-hidden">{t("Actions")}</span></th>
             </tr>
         </thead>
         <tbody>
