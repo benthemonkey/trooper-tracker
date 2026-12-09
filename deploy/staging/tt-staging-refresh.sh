@@ -190,6 +190,12 @@ log "troopers $troopers/$legacy_troopers, events $events/$legacy_events, shifts 
     || fail "sign-ups: $signups imported, $legacy_signups in legacy (tolerance $SIGNUP_TOLERANCE)"
 checkpoint check
 
+#   Practice items for the testers (made-up people and events named "Practice"), after the counts
+#   above, which compare the import with legacy. A failure only means no practice items this week.
+log "seed practice items"
+idle_artisan db:seed --class='Database\Seeders\MidwestGarrison\StagingPracticeSeeder' --force \
+    || log "practice items failed (see above); the refresh carries on without them"
+
 #   Keep people logged in across the rebuild: file sessions survive (trooper ids are identical),
 #   but remember-me cookies are checked against tt_troopers.remember_token, which the rebuild
 #   resets. Copy the live copy's tokens over for the same trooper id and email. A failure here
