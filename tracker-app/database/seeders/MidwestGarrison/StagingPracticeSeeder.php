@@ -211,7 +211,7 @@ class StagingPracticeSeeder extends Seeder
      */
     private function clubsThatCanAttend(): array
     {
-        return Organization::where(Organization::DEPTH, 0)
+        return Organization::where(Organization::TYPE, OrganizationType::ORGANIZATION)
             ->pluck(Organization::ID)
             ->mapWithKeys(fn (int $id): array => [$id => [EventOrganization::CAN_ATTEND => true]])
             ->all();
