@@ -109,6 +109,74 @@ describe('StorySharer', () => {
         expect(share).not.toHaveBeenCalled();
     });
 
+    it('copies the card and hands it back for the social links on a computer', async () => {
+        const share = vi.fn();
+        const write = vi.fn(async () => undefined);
+        vi.stubGlobal('ClipboardItem', class {});
+        const subject = new StorySharer({
+            navigator: { share, canShare: () => true, clipboard: { write } as unknown as Clipboard },
+            desktop: true,
+        });
+
+        expect(subject.isDesktop).toBe(true);
+        const result = await subject.share(card);
+
+        expect(result).toMatchObject({ outcome: 'social', image: 'data:image/png;base64,card' });
+        expect(await result.copied).toBe(true);
+        expect(write).toHaveBeenCalled();
+        expect(share).not.toHaveBeenCalled();
+        vi.unstubAllGlobals();
+    });
+
+    it('still shows the social links on a computer that cannot copy', async () => {
+        const subject = new StorySharer({ navigator: {}, desktop: true });
+
+        const result = await subject.share(card);
+
+        expect(result.outcome).toBe('social');
+        expect(await result.copied).toBe(false);
+    });
+
+    it('shows the social links without waiting on a clipboard that never answers', async () => {
+        vi.stubGlobal('ClipboardItem', class {});
+        const write = vi.fn(() => new Promise<void>(() => {}));
+        const subject = new StorySharer({
+            navigator: { clipboard: { write } as unknown as Clipboard },
+            desktop: true,
+        });
+
+        expect((await subject.share(card)).outcome).toBe('social');
+        vi.unstubAllGlobals();
+    });
+
+    it("uses the app's share sheet even where the app looks like a computer", async () => {
+        const app = { postMessage: vi.fn() };
+        const subject = new StorySharer({ navigator: {}, app, desktop: true });
+
+        expect(subject.isDesktop).toBe(false);
+        expect((await subject.share(card)).outcome).toBe('shared');
+    });
+
+    it('tells a computer from a phone or an iPad by its pointer', () => {
+        const pointer = (fine: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: fine }));
+
+        pointer(true);
+        expect(new StorySharer({ navigator: {}, app: null }).isDesktop).toBe(true);
+        pointer(false);
+        expect(new StorySharer({ navigator: {}, app: null }).isDesktop).toBe(false);
+
+        pointer(true);
+        vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X)');
+        Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true });
+
+        try {
+            expect(new StorySharer({ navigator: {}, app: null }).isDesktop).toBe(false);
+        } finally {
+            delete (navigator as unknown as { maxTouchPoints?: number }).maxTouchPoints;
+            vi.unstubAllGlobals();
+        }
+    });
+
     it('fails without a canvas', async () => {
         HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as never;
 

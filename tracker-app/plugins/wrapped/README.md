@@ -16,7 +16,8 @@ The plugin is off until an administrator enables it (**Command Staff > Plugins**
   watch it, and every past year they trooped in, from **Wrapped** (`/plugins/wrapped`, also a
   button on their own service record).
 - **The menu links the new year** (`:year Wrapped`, a glowing item in the navbar, left of Events,
-  `navbar.start` slot) from the opening day until the end of January. The menu link and the
+  `navbar.start` slot) from the opening day until the end of January. On phones it sits beside
+  the menu button instead of inside the menu (`navbar.compact` slot). The menu link and the
   corner star play the story over the page the trooper is on (`/plugins/wrapped/{year}/story`
   loads it as JSON); opened in a new tab, they go to the Wrapped page.
 - **Command Staff preview** (setting, off by default): moderators, Staff Officers and System
@@ -69,8 +70,11 @@ An invalid date falls back to the default.
 - **Share to your story.** On the last two slides. Draws a 1080x1920 image of the year's numbers
   and opens the phone's share sheet (Instagram, Facebook and others offer "Add to story" there);
   inside the Troop Tracker app it posts the image to the app's `TroopTrackerShare` channel, which
-  opens the app's share sheet (mobile app PR #16). Where neither works (older app versions,
-  desktop browsers) the card opens full screen to press and hold, screenshot or download.
+  opens the app's share sheet (mobile app PR #16). On a computer (a mouse or trackpad) the
+  button reads **Share your Wrapped**: it copies the card and shows it beside Facebook, Instagram
+  and X buttons that open each site to paste it into a post (Instagram's site can't paste, so the
+  card downloads for its upload button). Where none of these works (older app versions) the card
+  opens full screen to press and hold, screenshot or download.
 - **Replay button.** In season, a glowing star in the bottom corner of every page reopens the
   trooper's Wrapped (for those who have one); it lights up like a saber on hover.
 - **Squad photos.** The squad slide shows each wingmate's club costume photo (the first costume

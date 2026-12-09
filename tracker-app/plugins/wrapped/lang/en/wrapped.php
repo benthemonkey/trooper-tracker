@@ -95,4 +95,7 @@ return [
     'Making your video... :percent%' => 'Making your video... :percent%',
     'That video could not be made. Try sharing the image instead.' => 'That video could not be made. Try sharing the image instead.',
     'Save or share' => 'Save or share',
+    'Share your Wrapped' => 'Share your Wrapped',
+    'Your card is copied. Pick where to post it, then paste it into your post.' => 'Your card is copied. Pick where to post it, then paste it into your post.',
+    'Download your card, then add it to your post.' => 'Download your card, then add it to your post.',
 ];
