@@ -8,6 +8,7 @@ use App\Enums\EventStatus;
 use App\Enums\EventTrooperStatus;
 use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
+use App\Enums\OrganizationType;
 use App\Jobs\SendTrooperRequestNotificationsJob;
 use App\Messages\Events\Commands\Corrections\RequestTroopCorrection;
 use App\Messages\Events\Commands\CreateEvent;
