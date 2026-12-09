@@ -25,8 +25,10 @@ Two databases, `mwg_tt_test_a` and `mwg_tt_test_b`. `.env` points at the live on
 3. copies the legacy DB in with `mysqldump --single-transaction` (a consistent read, no locks on
    the live site);
 4. runs `MidwestGarrisonSeeder`;
-5. checks troopers, events, sign-ups and guests against the legacy tables, then drops the legacy
-   tables from the staging DB;
+5. checks troopers, events, sign-ups and guests against the legacy tables, then adds the testers'
+   practice items (`StagingPracticeSeeder`: made-up people and events named "Practice", so each
+   coordinator and command staff member meets every situation in the test walkthrough; a failure
+   there is only logged) and drops the legacy tables from the staging DB;
 6. points `.env` at the rebuilt DB, clears the cache, restarts the queue, and deletes files
    uploaded to staging since the last run.
 
