@@ -142,6 +142,11 @@ idle_artisan db:seed --class="$FORUM_SEEDER" --force
 #   Midwest's form for troops the tracker doesn't have (pre-tracker and other garrisons)
 log "enable outside-troops plugin"
 idle_artisan plugins:enable outside-troops
+#   Wrapped (the yearly recap) for the testers, without its "your Wrapped is ready" notices, and
+#   with the music from WRAPPED_MUSIC_URL in .env when set
+log "enable wrapped plugin"
+idle_artisan plugins:enable wrapped
+idle_artisan db:seed --class='Database\Seeders\MidwestGarrison\StagingWrappedSeeder' --force
 #   Sentry only where .env has a DSN: the server, not the local rehearsal. If its Composer package
 #   isn't installed yet it waits, and the next tt-staging-update.sh installs it and turns it on.
 if [ -n "$(env_value SENTRY_DSN)$(env_value SENTRY_BROWSER_DSN)" ]
