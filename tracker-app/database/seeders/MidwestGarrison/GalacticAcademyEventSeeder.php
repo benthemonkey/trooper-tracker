@@ -13,8 +13,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * TT1.0 had no Galactic Academy limit column, so the shared EventSeeder gives Galactic
  * Academy no row on any event, and its members couldn't sign up for any of them. Midwest
- * opens every imported event to Galactic Academy, with no limit. Events that already have a
- * Galactic Academy row keep it.
+ * opens imported events to Galactic Academy, with no limit, except events closed to any club:
+ * those were restricted on purpose, so Galactic Academy stays off them too. Events that already
+ * have a Galactic Academy row keep it.
  */
 class GalacticAcademyEventSeeder extends Seeder
 {
@@ -33,6 +34,9 @@ class GalacticAcademyEventSeeder extends Seeder
             ->whereNotExists(fn (Builder $q) => $q->from('tt_event_organizations as eo')
                 ->whereColumn('eo.event_id', 'e.id')
                 ->where('eo.organization_id', $academy_id))
+            ->whereNotExists(fn (Builder $q) => $q->from('tt_event_organizations as eo')
+                ->whereColumn('eo.event_id', 'e.id')
+                ->where('eo.can_attend', false))
             ->orderBy('e.id')
             ->pluck('e.id');
 
