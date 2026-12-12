@@ -91,6 +91,7 @@
                             Galactic Academy
                         </a>
                     </li>
+                    @pluginSlot('footer.clubs')
                 </ul>
             </div>
 
@@ -128,6 +129,7 @@
                             {{ __('layout.Report Issues') }}
                         </a>
                     </li>
+                    @pluginSlot('footer.links')
                 </ul>
             </div>
 
@@ -150,14 +152,16 @@
                             Ben Rothman <span class="text-muted">(TK60421)</span>
                         </a>
                     </li>
+                    @pluginSlot('footer.credits')
                     <li class="mt-5">
                         <p class="text-muted">
                             <a href="https://github.com/obsidianslicers"
+                               class="float-start mb-2 me-2"
                                target="_blank"
                                rel="noopener">
                                 <img src="{{ url('img/icons/obsidian-slicers-64x64.png') }}"
                                      alt="{{ __('layout.Obsidian Slicers logo') }}"
-                                     class="img-fluid rounded mb-2 me-2 float-start">
+                                     class="img-fluid rounded d-block">
                             </a>
                             {!! __('layout.The <strong>Obsidian Slicers</strong> maintain the code of the tracker, ensuring it stays lean, reliable, and future-proof for contributors.') !!}
                         </p>
@@ -192,4 +196,6 @@
             </div>
         </div>
     @endif
+
+    @pluginSlot('footer.bottom')
 </footer>
