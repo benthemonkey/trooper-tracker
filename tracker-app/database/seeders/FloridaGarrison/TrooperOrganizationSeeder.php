@@ -118,7 +118,12 @@ class TrooperOrganizationSeeder extends Seeder
 
             if ($has_identifier || $flag_is_enough)
             {
-                $this->loadTrooperOrganization($trooper, $organization, $has_identifier ? $identifier : null);
+                $this->loadTrooperOrganization(
+                    $trooper,
+                    $organization,
+                    $has_identifier ? $identifier : null,
+                    $this->importedStatus($trooper->{$club['permission_column']}),
+                );
             }
 
             //* 0 = Regular Member, 1 = Super Admin, 2 = Moderator, 3 = RIP Member, 4 = Handler
@@ -151,6 +156,15 @@ class TrooperOrganizationSeeder extends Seeder
             && $trooper->approved == 1
             && (int) $trooper->id !== LegacyGarrison::placeholderId()
             && in_array((int) $trooper->{$column}, [1, 2], true);
+    }
+
+    /**
+     * A retired flag (3) imports retired, so the forum sync gives the club's retired group rather
+     * than its active one. Reserve stays active here: the club synchronizers set it from the club.
+     */
+    private function importedStatus($flag): MembershipStatus
+    {
+        return (int) $flag === 3 ? MembershipStatus::RETIRED : MembershipStatus::ACTIVE;
     }
 
     private function isHandlerWithoutMembership($trooper, string $column): bool
@@ -204,8 +218,12 @@ class TrooperOrganizationSeeder extends Seeder
         }
     }
 
-    private function loadTrooperOrganization($trooper, $organization, $identifier)
-    {
+    private function loadTrooperOrganization(
+        $trooper,
+        $organization,
+        $identifier,
+        MembershipStatus $status,
+    ) {
         //  blank identifiers aren't unique: where() would turn null into IS NULL and match
         //  the club's first member without one
         $exists = $identifier !== null && TrooperOrganization::query()
@@ -232,7 +250,7 @@ class TrooperOrganizationSeeder extends Seeder
             $trooper_org->organization_id = $organization->id;
         }
 
-        $trooper_org->membership_status = MembershipStatus::ACTIVE;
+        $trooper_org->membership_status = $status;
         $trooper_org->identifier = $identifier;
 
         $trooper_org->save();

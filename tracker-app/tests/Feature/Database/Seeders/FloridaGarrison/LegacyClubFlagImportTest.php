@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Database\Seeders\FloridaGarrison;
 
+use App\Enums\MembershipStatus;
 use App\Models\Organization;
 use App\Models\Trooper;
 use App\Models\TrooperAssignment;
@@ -91,6 +92,21 @@ class LegacyClubFlagImportTest extends TestCase
         {
             $this->assertNull($this->membership($trooper, 'Mandalorian Mercs'));
         }
+    }
+
+    public function test_a_retired_flag_imports_a_retired_membership(): void
+    {
+        $retired = $this->flagged(['p501' => 3, 'tkid' => '111']);
+        $member = $this->flagged(['p501' => 1, 'tkid' => '222']);
+        $reserve = $this->flagged(['p501' => 2, 'tkid' => '333']);
+
+        $this->import([]);
+
+        $status = fn (Trooper $trooper) => $this->membership($trooper, '501st Legion')->membership_status;
+
+        $this->assertSame(MembershipStatus::RETIRED, $status($retired));
+        $this->assertSame(MembershipStatus::ACTIVE, $status($member));
+        $this->assertSame(MembershipStatus::ACTIVE, $status($reserve));
     }
 
     public function test_the_placeholder_trooper_is_never_a_member(): void

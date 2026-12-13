@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Database\Seeders\FloridaGarrison;
 
 use App\Enums\MembershipRole;
+use App\Enums\MembershipStatus;
 use App\Models\Trooper;
 use Carbon\Carbon;
 use Database\Seeders\FloridaGarrison\Support\LegacyGarrison;
@@ -126,6 +127,22 @@ class LegacyRoleImportTest extends TestCase
 
         $this->assertSame(MembershipRole::EVENT_COORDINATOR, $this->role(1));
         $this->assertNull(Trooper::findOrFail(1)->visitor_expires_at);
+    }
+
+    public function test_a_trooper_retired_from_every_club_imports_as_retired(): void
+    {
+        $this->legacy(1, ['squad' => 14, 'p501' => 3]);
+        $this->legacy(2, ['squad' => 14, 'p501' => 3, 'pRebel' => 1]);
+        $this->legacy(3, ['squad' => 14, 'p501' => 3, 'pDroid' => 4]);
+        $this->legacy(4, ['squad' => 14, 'p501' => 2]);
+
+        $this->import(self::MIDWEST_RULES);
+
+        $this->assertSame(MembershipStatus::RETIRED, Trooper::findOrFail(1)->membership_status);
+        //  still current in another club, so TT1.0 let them in
+        $this->assertSame(MembershipStatus::ACTIVE, Trooper::findOrFail(2)->membership_status);
+        $this->assertSame(MembershipStatus::ACTIVE, Trooper::findOrFail(3)->membership_status);
+        $this->assertSame(MembershipStatus::ACTIVE, Trooper::findOrFail(4)->membership_status);
     }
 
     public function test_without_the_settings_everyone_stays_a_member(): void

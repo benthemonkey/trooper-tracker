@@ -57,6 +57,11 @@ class TrooperSeeder extends Seeder
                     3 => MembershipStatus::RETIRED,
                     default => MembershipStatus::ACTIVE,
                 };
+
+                if ($this->isRetiredFromEveryClub($trooper))
+                {
+                    $t->membership_status = MembershipStatus::RETIRED;
+                }
             }
             else
             {
@@ -117,6 +122,21 @@ class TrooperSeeder extends Seeder
 
         //  1 = regular, 2 = reserve, 4 = handler
         return in_array(4, $flags, true) && array_intersect([1, 2], $flags) === [];
+    }
+
+    /**
+     * TT1.0 refused the login of a trooper retired (3) from a club and current (1, 2, 4) in none.
+     */
+    private function isRetiredFromEveryClub($trooper): bool
+    {
+        $flags = [];
+
+        foreach (['p501', 'pRebel', 'pDroid', 'pMando', 'pOther', 'pSG', 'pDE'] as $column)
+        {
+            $flags[] = (int) $trooper->{$column};
+        }
+
+        return in_array(3, $flags, true) && array_intersect([1, 2, 4], $flags) === [];
     }
 
     private function isVisitingMember($trooper): bool
