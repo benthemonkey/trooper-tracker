@@ -21,6 +21,7 @@ use Database\Seeders\FloridaGarrison\TrooperOrganizationSeeder;
 use Database\Seeders\FloridaGarrison\TrooperSeeder;
 use Database\Seeders\MidwestGarrison\EventPhotoAttendeeTagSeeder;
 use Database\Seeders\MidwestGarrison\EventTypeSeeder as MidwestGarrisonEventTypeSeeder;
+use Database\Seeders\MidwestGarrison\FaceCharacterSeeder;
 use Database\Seeders\MidwestGarrison\GalacticAcademyEventSeeder;
 use Database\Seeders\MidwestGarrison\OrganizationSeeder as MidwestGarrisonOrganizationSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -78,6 +79,7 @@ class MidwestGarrisonSeeder extends Seeder
         $ms = Benchmark::measure(fn () => DB::transaction(function ()
         {
             $this->call(CostumeSeeder::class);
+            $this->call(FaceCharacterSeeder::class);
             $this->call(OrganizationSeeder::class);
             $this->call(MidwestGarrisonOrganizationSeeder::class);
             $this->call(OrganizationCostumeSeeder::class);
