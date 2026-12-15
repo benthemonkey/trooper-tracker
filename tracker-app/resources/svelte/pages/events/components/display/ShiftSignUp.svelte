@@ -11,6 +11,7 @@
     import { SignUpFormViewModel, type EventDisplayViewModel, type SignUpForm } from "../../models";
     import BusySpinner from "./BusySpinner.svelte";
     import SignUpChoices from "./SignUpChoices.svelte";
+    import { testSiteSignUpAlert } from "../../models/test-site-sign-up-alert.svelte"; // Midwest only, temporary
 
     let { vm, sign_up, shift_id }: { vm: EventDisplayViewModel; sign_up: SignUpForm; shift_id: number } = $props();
 
@@ -20,7 +21,11 @@
     let button: HTMLButtonElement | undefined = $state();
 
     const busy_key = $derived(`sign-up-${shift_id}`);
-    const send = () => vm.send(sign_up.url, form.payload(), { shift_id, busy: busy_key });
+    const send = () => vm.send(sign_up.url, form.payload(), {
+        shift_id,
+        busy: busy_key,
+        onSuccess: testSiteSignUpAlert.afterSignUp, // Midwest only, temporary: remove at cutover
+    });
     const is_sending = $derived(vm.isBusy(busy_key));
 
     //  Already on another shift at the same time: ask once, at Sign Up or else at Confirm.

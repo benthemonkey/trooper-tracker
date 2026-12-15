@@ -21,6 +21,7 @@
     import OneTroopPerDayNotice from "./components/display/OneTroopPerDayNotice.svelte";
     import RequestedCharacters from "./components/display/RequestedCharacters.svelte";
     import ShareButtons from "./components/display/ShareButtons.svelte";
+    import TestSiteSignUpAlert from "./components/display/TestSiteSignUpAlert.svelte"; // Midwest only, temporary
     import TrooperQuotas from "./components/display/TrooperQuotas.svelte";
     import UploadsPanel from "./components/display/UploadsPanel.svelte";
     import VenueSection from "./components/display/VenueSection.svelte";
@@ -132,3 +133,5 @@
     onConfirm={vm.runConfirmation}
     onCancel={vm.cancelConfirmation}
 />
+
+<TestSiteSignUpAlert /><!-- Midwest only, temporary: remove at cutover -->

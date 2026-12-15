@@ -38,10 +38,10 @@ describe('ShiftSignUp', () => {
         expect(screen.getByText('Two spots left.')).toBeTruthy();
         await fireEvent.click(screen.getByRole('button', { name: 'Sign Up' }));
 
-        expect(send).toHaveBeenCalledWith('/events/1/sign-up', expect.any(Object), {
+        expect(send).toHaveBeenCalledWith('/events/1/sign-up', expect.any(Object), expect.objectContaining({
             shift_id: 3,
             busy: 'sign-up-3',
-        });
+        }));
     });
 
     it('offers stand-by on a full shift', () => {

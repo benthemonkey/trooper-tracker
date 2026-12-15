@@ -435,4 +435,12 @@ return [
     'Your squadmates carried the banner without you.' => 'Your squadmates carried the banner without you.',
     '❤️ Keep the momentum' => '❤️ Keep the momentum',
     '❤️ Support the Garrison' => '❤️ Support the Garrison',
+
+    //  Midwest only, temporary: the test-site sign-up alert (TestSiteSignUpAlert.svelte).
+    //  Remove at cutover.
+    "This sign-up doesn't count" => "This sign-up doesn't count",
+    "You're on the test site. The event coordinator won't see this sign-up, and it will be erased Monday morning." => "You're on the test site. The event coordinator won't see this sign-up, and it will be erased Monday morning.",
+    'To really go to a troop, sign up on the real Troop Tracker.' => 'To really go to a troop, sign up on the real Troop Tracker.',
+    'Go to the real tracker' => 'Go to the real tracker',
+    'Keep testing' => 'Keep testing',
 ];
