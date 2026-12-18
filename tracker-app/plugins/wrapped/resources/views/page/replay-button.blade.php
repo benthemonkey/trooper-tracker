@@ -84,6 +84,11 @@
         }
     }
 
+    /* Midwest only: phones reach Wrapped from the menu bar; the pulsing star felt intrusive. */
+    @media (max-width: 991.98px) {
+        .wrapped-replay { display: none; }
+    }
+
     @media print {
         .wrapped-replay { display: none; }
     }

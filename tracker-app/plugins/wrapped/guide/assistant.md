@@ -15,8 +15,8 @@ trooped with most), milestones and where they stand in the garrison. This page l
 they can watch; press Watch. Each year opens on :opens_on (month-day) of that year, and the member
 is notified once, through their own notification choices, when theirs is ready.
 - Where to find it: in season a glowing "<year> Wrapped" item (for example "2026 Wrapped") sits in the menu bar (on phones,
-  beside the menu button) until :menu_until (month-day) of the next year, and a glowing star in
-  the bottom corner of every page replays it. Past years are always on this page and on a
+  beside the menu button) until :menu_until (month-day) of the next year, and on computers a
+  glowing star in the bottom corner of every page replays it. Past years are always on this page and on a
   Wrapped button on their service record.
 - Who gets one: it takes at least :minimum_troops troop(s) that year, recorded on this tracker.
   Troops from linked trackers (HoloNet) don't count. Troops count the same way as on the service
