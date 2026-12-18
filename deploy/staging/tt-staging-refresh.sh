@@ -155,11 +155,16 @@ then
     idle_artisan plugins:enable sentry
 fi
 #   Ask (help assistant) only where .env has an Anthropic key; like Sentry, it waits for its
-#   package until tt-staging-update.sh has installed it. It sends Claude no member data.
+#   package until tt-staging-update.sh has installed it. Members' own records (their sign-ups,
+#   costumes, why they can't sign up) are on, so testers can ask about the event they're on; the
+#   fresh database would otherwise reset it to off. updateSettings rewrites every key, so the
+#   current values go back in with just that one changed.
 if [ -n "$(env_value ANTHROPIC_API_KEY)" ]
 then
     log "enable assistant plugin"
     idle_artisan plugins:enable assistant
+    log "let ask read members' own records"
+    idle_artisan tinker --execute='$m = app(App\Plugins\PluginManager::class); $m->updateSettings("assistant", array_merge($m->settings("assistant"), ["use_member_records" => true])); echo $m->setting("assistant", "use_member_records") ? "on" : "OFF", PHP_EOL;'
 fi
 checkpoint seed
 
