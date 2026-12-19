@@ -24,6 +24,7 @@ use Database\Seeders\MidwestGarrison\EventTypeSeeder as MidwestGarrisonEventType
 use Database\Seeders\MidwestGarrison\FaceCharacterSeeder;
 use Database\Seeders\MidwestGarrison\GalacticAcademyEventSeeder;
 use Database\Seeders\MidwestGarrison\OrganizationSeeder as MidwestGarrisonOrganizationSeeder;
+use Database\Seeders\MidwestGarrison\TrooperAwardSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Benchmark;
@@ -90,6 +91,7 @@ class MidwestGarrisonSeeder extends Seeder
             $this->call(TrooperCostumeSeeder::class);
 
             $this->call(AwardSeeder::class);
+            $this->call(TrooperAwardSeeder::class);
 
             $this->call(FaqSeeder::class);
 
