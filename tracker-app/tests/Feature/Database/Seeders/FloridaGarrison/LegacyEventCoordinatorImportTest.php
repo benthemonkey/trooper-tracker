@@ -205,6 +205,8 @@ class LegacyEventCoordinatorImportTest extends TestCase
             {
                 $table->integer($column)->default(0);
             }
+
+            $table->integer('subscribe')->default(1);
         });
     }
 

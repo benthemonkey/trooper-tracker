@@ -38,7 +38,12 @@ class TrooperSeeder extends Seeder
             // $t->attendance_notification = $trooper->econfirm;
             // $t->command_staff_notification = $trooper->ecommandnotify;
 
-            if ($trooper->efast)
+            if (!$trooper->subscribe)
+            {
+                //  TT1.0's "Unsubscribe All", which overrode the instant setting
+                $t->notification_frequency = NotificationFrequency::NEVER;
+            }
+            elseif ($trooper->efast)
             {
                 $t->notification_frequency = NotificationFrequency::INSTANT;
             }

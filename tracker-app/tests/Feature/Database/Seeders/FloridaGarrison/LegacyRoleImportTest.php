@@ -6,6 +6,7 @@ namespace Tests\Feature\Database\Seeders\FloridaGarrison;
 
 use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
+use App\Enums\NotificationFrequency;
 use App\Models\Trooper;
 use Carbon\Carbon;
 use Database\Seeders\FloridaGarrison\Support\LegacyGarrison;
@@ -53,6 +54,7 @@ class LegacyRoleImportTest extends TestCase
             }
 
             $table->integer('approved')->default(1);
+            $table->integer('subscribe')->default(1);
         });
 
         Carbon::setTestNow('2026-11-06 12:00:00');
@@ -143,6 +145,22 @@ class LegacyRoleImportTest extends TestCase
         $this->assertSame(MembershipStatus::ACTIVE, Trooper::findOrFail(2)->membership_status);
         $this->assertSame(MembershipStatus::ACTIVE, Trooper::findOrFail(3)->membership_status);
         $this->assertSame(MembershipStatus::ACTIVE, Trooper::findOrFail(4)->membership_status);
+    }
+
+    public function test_a_trooper_who_unsubscribed_from_all_mail_gets_no_notifications(): void
+    {
+        $this->legacy(1, ['subscribe' => 0]);
+        //  "Unsubscribe All" left the instant setting on, but TT1.0 sent nothing
+        $this->legacy(2, ['subscribe' => 0, 'efast' => 1]);
+        $this->legacy(3, ['subscribe' => 1, 'efast' => 1]);
+        $this->legacy(4, ['subscribe' => 1]);
+
+        $this->import(self::MIDWEST_RULES);
+
+        $this->assertSame(NotificationFrequency::NEVER, Trooper::findOrFail(1)->notification_frequency);
+        $this->assertSame(NotificationFrequency::NEVER, Trooper::findOrFail(2)->notification_frequency);
+        $this->assertSame(NotificationFrequency::INSTANT, Trooper::findOrFail(3)->notification_frequency);
+        $this->assertSame(NotificationFrequency::DAILY, Trooper::findOrFail(4)->notification_frequency);
     }
 
     public function test_without_the_settings_everyone_stays_a_member(): void
