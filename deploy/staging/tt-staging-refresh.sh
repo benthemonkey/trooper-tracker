@@ -161,6 +161,15 @@ then
     log "enable sentry plugin"
     idle_artisan plugins:enable sentry
 fi
+#   Analytics (PostHog, Clarity) only where .env has a key. Keys saved on the Admin > Plugins page
+#   are lost with the old copy, so they have to be in .env. Never worth failing the refresh for.
+if [ -n "$(env_value POSTHOG_KEY)$(env_value CLARITY_PROJECT_ID)" ]
+then
+    log "enable analytics plugin"
+    idle_artisan plugins:enable analytics || log "WARNING: could not enable the analytics plugin"
+else
+    log "WARNING: analytics stays off: .env has no POSTHOG_KEY or CLARITY_PROJECT_ID"
+fi
 #   Ask (help assistant) only where .env has an Anthropic key; like Sentry, it waits for its
 #   package until tt-staging-update.sh has installed it. Members' own records (their sign-ups,
 #   costumes, why they can't sign up) are on, so testers can ask about the event they're on; the

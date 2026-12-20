@@ -44,6 +44,24 @@ die() { printf 'tt-staging-update failed: %s\n' "$*" >&2; exit 1; }
 # rehearsal (tt-staging-refresh.sh turns them on in each rebuilt copy). Run from tracker-app.
 wants_sentry() { grep -qE "^SENTRY_(BROWSER_)?DSN=[\"']?[^\"' ]" .env; }
 wants_ask() { grep -qE "^ANTHROPIC_API_KEY=[\"']?[^\"' ]" .env; }
+wants_analytics() { grep -qE "^(POSTHOG_KEY|CLARITY_PROJECT_ID)=[\"']?[^\"' ]" .env; }
+
+# Whether visits are being recorded, judged by the page visitors get: nothing else shows when
+# analytics is off. Only a warning, never a failed deploy.
+check_analytics()
+{
+    local url page
+    wants_analytics \
+        || say "WARNING: .env has no POSTHOG_KEY or CLARITY_PROJECT_ID, so every refresh turns analytics off"
+    url=$(grep -E '^APP_URL=' .env | tail -n 1 | cut -d= -f2- | tr -d "\"'") || true
+    page=$(curl -fsSL --max-time 30 "$url") || { say "WARNING: could not load $url to check analytics"; return 0; }
+    if grep -qE 'posthog\.init|clarity\.ms' <<< "$page"
+    then
+        say "analytics is on"
+    else
+        say "WARNING: analytics is OFF: $url loads neither PostHog nor Clarity (see Admin > Plugins)"
+    fi
+}
 
 # The app's packages plus those of the Sentry and Ask plugins, with upstream's deploy tooling
 # (bin/plugin-packages.sh, as deploy.sh uses it): turn the plugins on in the live DB, where they
@@ -166,6 +184,12 @@ main()
     then
         say "enable outside-troops plugin"
         "$PHP" artisan plugins:enable outside-troops --no-interaction             || say "WARNING: could not enable the outside-troops plugin"
+        if wants_analytics
+        then
+            say "enable analytics plugin"
+            "$PHP" artisan plugins:enable analytics --no-interaction \
+                || say "WARNING: could not enable the analytics plugin"
+        fi
     fi
 
     say "clear caches, restart queue"
@@ -189,6 +213,8 @@ main()
             "${TT_LOG_FILE:-$HOME/tt-staging-logs/tt-staging-refresh.log}" \
             | grep -aE '^([0-9]{4}-[0-9]{2}-[0-9]{2} |    took )' | sed 's/^/    /' || true
     fi
+
+    check_analytics
 
     say "done in ${SECONDS}s"
 }
