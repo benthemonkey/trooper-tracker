@@ -30,7 +30,14 @@ NO_PULL="${TT_NO_PULL:-0}"
 # Paths that feed the Vite build (Tailwind also scans the Blade views)
 FRONT_END_PATHS=(tracker-app/resources tracker-app/package.json tracker-app/package-lock.json tracker-app/vite.config.js)
 
-say() { printf '==> %s\n' "$*"; }
+# Each message names a step; the time the one before it took goes on its own line first
+STEP_AT=""
+say()
+{
+    [ -z "$STEP_AT" ] || printf '    took %ss\n' "$((SECONDS - STEP_AT))"
+    STEP_AT=$SECONDS
+    printf '==> %s\n' "$*"
+}
 die() { printf 'tt-staging-update failed: %s\n' "$*" >&2; exit 1; }
 
 # Sentry is on where .env has a DSN, Ask where it has an Anthropic key: the server, not the local
@@ -177,9 +184,13 @@ main()
         flock -u 9
         say "refresh data (log: ~/tt-staging-logs/tt-staging-refresh.log)"
         TT_APP_DIR="$REPO_DIR/tracker-app" "$REPO_DIR/deploy/staging/tt-staging-refresh.sh"
+        # This run's steps and how long each took
+        sed -n '/^[0-9-]* [0-9:]* start: /h; /^[0-9-]* [0-9:]* start: /!H; ${x;p;}' \
+            "${TT_LOG_FILE:-$HOME/tt-staging-logs/tt-staging-refresh.log}" \
+            | grep -aE '^([0-9]{4}-[0-9]{2}-[0-9]{2} |    took )' | sed 's/^/    /' || true
     fi
 
-    say "done"
+    say "done in ${SECONDS}s"
 }
 
 main "$@"

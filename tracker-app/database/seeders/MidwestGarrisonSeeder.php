@@ -113,8 +113,16 @@ class MidwestGarrisonSeeder extends Seeder
 
         $this->command->info("Midwest Garrison seeding completed in {$readable}.");
 
+        //  MySQL's statistics still describe empty tables, and the plan it picks from those makes
+        //  the troop counts below take over ten seconds a query
+        if (DB::getDriverName() === 'mysql')
+        {
+            DB::select('ANALYZE TABLE tt_troopers, tt_events, tt_event_shifts, tt_event_troopers');
+        }
+
         //  the club-scoped and donation milestones the import doesn't compute. Created as already
-        //  notified; the daily 02:00 run would otherwise queue a notification for each one.
-        Artisan::call('tracker:calculate-trooper-achievements', ['--without-notifications' => true]);
+        //  notified; the daily 02:00 run would otherwise queue a notification for each one. One
+        //  transaction, as above: it writes about 6,500 single rows.
+        DB::transaction(fn () => Artisan::call('tracker:calculate-trooper-achievements', ['--without-notifications' => true]));
     }
 }

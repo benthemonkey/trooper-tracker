@@ -44,7 +44,14 @@ exec >>"$LOG_FILE" 2>&1
 
 STAGE_CNF=""
 
-log() { printf '%s %s\n' "$(date '+%F %T')" "$*"; }
+# Each message names a step; the time the one before it took goes on its own line first
+STEP_AT=""
+log()
+{
+    [ -z "$STEP_AT" ] || printf '    took %ss\n' "$((SECONDS - STEP_AT))"
+    STEP_AT=$SECONDS
+    printf '%s %s\n' "$(date '+%F %T')" "$*"
+}
 
 fail()
 {
@@ -202,8 +209,10 @@ checkpoint check
 
 #   Practice items for the testers (made-up people and events named "Practice"), after the counts
 #   above, which compare the import with legacy. A failure only means no practice items this week.
+#   Nobody logs in as them, so their random passwords get the cheapest hash: at the normal cost,
+#   hashing 80 of them takes longer than everything else in this step.
 log "seed practice items"
-idle_artisan db:seed --class='Database\Seeders\MidwestGarrison\StagingPracticeSeeder' --force \
+BCRYPT_ROUNDS=4 idle_artisan db:seed --class='Database\Seeders\MidwestGarrison\StagingPracticeSeeder' --force \
     || log "practice items failed (see above); the refresh carries on without them"
 
 #   Keep people logged in across the rebuild: file sessions survive (trooper ids are identical),
