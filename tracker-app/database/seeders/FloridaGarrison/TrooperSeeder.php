@@ -59,11 +59,11 @@ class TrooperSeeder extends Seeder
                     0 => MembershipStatus::ACTIVE,
                     // 1 => MembershipStatus::Admin,
                     // 2 => MembershipStatus::Moderator,
-                    3 => MembershipStatus::RETIRED,
+                    3 => MembershipStatus::DEPARTED,    // TT1.0's "RIP Member"
                     default => MembershipStatus::ACTIVE,
                 };
 
-                if ($this->isRetiredFromEveryClub($trooper))
+                if ($t->membership_status !== MembershipStatus::DEPARTED && $this->isRetiredFromEveryClub($trooper))
                 {
                     $t->membership_status = MembershipStatus::RETIRED;
                 }

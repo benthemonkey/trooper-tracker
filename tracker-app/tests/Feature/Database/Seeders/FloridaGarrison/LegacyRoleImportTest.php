@@ -147,6 +147,19 @@ class LegacyRoleImportTest extends TestCase
         $this->assertSame(MembershipStatus::ACTIVE, Trooper::findOrFail(4)->membership_status);
     }
 
+    public function test_a_member_who_passed_away_imports_as_departed(): void
+    {
+        $this->legacy(1, ['squad' => 14, 'p501' => 2, 'permissions' => 3]);
+        //  also retired from every club: the memorial wins over retired
+        $this->legacy(2, ['squad' => 14, 'p501' => 3, 'permissions' => 3]);
+
+        $this->import(['handlers_are_members' => false]);
+
+        $this->assertSame(MembershipStatus::DEPARTED, Trooper::findOrFail(1)->membership_status);
+        $this->assertSame(MembershipStatus::DEPARTED, Trooper::findOrFail(2)->membership_status);
+        $this->assertSame(MembershipRole::MEMBER, $this->role(1));
+    }
+
     public function test_a_trooper_who_unsubscribed_from_all_mail_gets_no_notifications(): void
     {
         $this->legacy(1, ['subscribe' => 0]);
