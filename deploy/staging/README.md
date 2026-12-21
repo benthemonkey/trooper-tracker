@@ -68,7 +68,9 @@ It pulls, runs `composer install`, swaps in the build, migrates the live staging
 and restarts the queue. When `.env` has `SENTRY_DSN` or `SENTRY_BROWSER_DSN`, the Composer step
 uses upstream's plugin deploy tooling (`tracker-app/bin/plugin-packages.sh`) instead, so the
 Sentry plugin's package is installed and the plugin turned on; if that package can't be
-installed, it deploys without it and says so. The weekly refresh turns the plugin on in each
+installed, it deploys without it and says so. That Composer run is skipped, apart from rebuilding the
+autoloader, while the packages and lock files are as the last clean install left them; delete
+`tracker-app/storage/app/plugin-deploy/staging-installed.sha256` to force it. The weekly refresh turns the plugin on in each
 rebuilt copy when a DSN is set. The local rehearsal has no DSN, so Sentry stays off there. Ask (the
 help assistant plugin) works the same way, keyed on `ANTHROPIC_API_KEY`. Analytics is turned on by
 every update and refresh when `.env` has `POSTHOG_KEY` or `CLARITY_PROJECT_ID` (a key saved on the

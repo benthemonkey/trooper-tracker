@@ -67,7 +67,31 @@ check_analytics()
 # (bin/plugin-packages.sh, as deploy.sh uses it): turn the plugins on in the live DB, where they
 # wait until their packages are installed, save what enabled plugins need, install it all in one
 # Composer run (core packages held at composer.lock), then turn on what was waiting. If the
+# What decides which packages get installed, and what is in vendor/ now, as one hash
+packages_fingerprint()
+{
+    {
+        "$PHP" -r 'echo PHP_VERSION, "\n";'
+        sha256sum composer.json composer.lock composer.plugins.json composer.plugins.lock \
+            bin/plugin-composer bin/plugin-packages.sh app/Plugins/Deploy/ManagedComposerFile.php \
+            "$PLUGIN_DEPLOY_DIR/requirements.json" vendor/composer/installed.json "$COMPOSER" 2>/dev/null || true
+    } | sha256sum | cut -d' ' -f1
+}
+
+# Rebuild the class map for this release's own classes; its scripts also rediscover packages
+rebuild_autoloader()
+{
+    local file=composer.json
+    [ ! -f composer.plugins.json ] || file=composer.plugins.json
+    COMPOSER="$file" "$PHP" "$COMPOSER_BIN" dump-autoload --optimize --no-dev --no-interaction \
+        >"$PLUGIN_DEPLOY_DIR/autoload.log" 2>&1
+}
+
 # plugin packages can't be installed, the site still deploys without them.
+#
+# That Composer run is a "composer update", minutes long on DreamHost even when nothing changed, so
+# it is skipped while everything that decides what it installs is as the last clean install left it.
+# To force it, delete tracker-app/storage/app/plugin-deploy/staging-installed.sha256.
 install_with_plugins()
 {
     local PLUGIN_DEPLOY_DIR="$PWD/storage/app/plugin-deploy" COMPOSER_BIN="$COMPOSER"
@@ -81,6 +105,21 @@ install_with_plugins()
         && "$PHP" artisan plugins:packages --write --no-interaction \
         || say "WARNING: could not update the plugin package list; using the saved one"
 
+    local stamp="$PLUGIN_DEPLOY_DIR/staging-installed.sha256"
+    if [ -f vendor/autoload.php ] && [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$(packages_fingerprint)" ]
+    then
+        say "packages unchanged: rebuild the autoloader only"
+        if rebuild_autoloader
+        then
+            say "turn on plugins that were waiting"
+            "$PHP" artisan plugins:reconcile --no-interaction
+            return
+        fi
+        say "WARNING: that failed (see $PLUGIN_DEPLOY_DIR/autoload.log); installing in full"
+    fi
+
+    say "composer: install the app's and plugins' packages"
+    rm -f "$stamp"
     # shellcheck source=../../tracker-app/bin/plugin-packages.sh
     . bin/plugin-packages.sh
     backup_plugin_packages
@@ -89,8 +128,14 @@ install_with_plugins()
         say "WARNING: plugin packages failed (see $PLUGIN_COMPOSER_LOG); installing without them"
         rm -f composer.plugins.json composer.plugins.lock
         "$PHP" -d memory_limit=1G "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction --no-progress
+    elif cmp -s "$PLUGIN_REQUIREMENTS" "$PLUGIN_REQUIREMENTS_INSTALLED" \
+        && grep -q '"mode":"current"' "$PLUGIN_DEPLOY_DIR/composer-result.json"
+    then
+        # Only what was asked for: after falling back to an older set, the next deploy tries again
+        packages_fingerprint > "$stamp"
     fi
 
+    say "turn on plugins that were waiting"
     "$PHP" artisan plugins:reconcile --no-interaction
 }
 
