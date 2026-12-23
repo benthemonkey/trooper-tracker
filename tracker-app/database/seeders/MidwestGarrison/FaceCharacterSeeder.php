@@ -149,7 +149,7 @@ class FaceCharacterSeeder extends Seeder
         'Chewbacca' => ['Chewbacca (Classic Trilogy)', 'Chewbacca (Revenge of the Sith)'],
         'Cin Drallig' => ['Cin Drallig (Episode III)'],
         'Cobb Vanth' => ['Cobb Vanth (BOBF)', 'Cobb Vanth (The Mandalorian Season 2)'],
-        'Colt' => ['ARC Trooper (TCW) (Phase 1): Colt'],
+        'Colt' => ['ARC Trooper (TCW) (Phase 1): Colt', 'Commander Colt'],
         'Comet' => [
             'Clone Trooper (TCW) (Phase 1): Comet',
             'Clone Trooper (TCW) (Phase 2): Comet',
@@ -162,7 +162,6 @@ class FaceCharacterSeeder extends Seeder
             'Clone Commander (TCW) (Phase 2): Cody Seaso',
             'Clone Commander Cody (ROTS)',
         ],
-        'Commander Colt' => ['Commander Colt'],
         'Commander Fox' => [
             'Clone Commander (TCW) (Phase 1): Fox',
             'Clone Commander (TCW) (Phase 2): Fox',
