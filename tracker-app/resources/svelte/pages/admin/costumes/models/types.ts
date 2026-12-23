@@ -13,6 +13,7 @@ export type ListPageData = {
     search_term: string;
     face_character: string;
     face_characters: string[];
+    single_costume_face_characters: string[];
 };
 
 export type UpdatePageData = {
@@ -25,6 +26,7 @@ export type UpdatePageData = {
         trooper_stamps: ITrooperStamps;
     };
     face_characters: string[];
+    single_costume_face_characters: string[];
     organizations: { id: number; name: string }[];
     deletion_impact: { event_troopers: number; trooper_costumes: number } | null;
     confirm_delete: boolean;

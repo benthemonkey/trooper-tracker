@@ -306,7 +306,9 @@ every version of that character (ANH, ESB, ROTJ...) the same name, so the event 
 someone is already that character on a shift. Set it on the costume's own page, picking a name
 already in use, or for many at once: tick costumes on the list, type or pick the character under
 "Set the face character of the ticked costumes" and press Set (leave it blank and press Clear to
-remove it). Only one page of the list can be ticked at a time.
+remove it). Only one page of the list can be ticked at a time. A note says when a face character
+has only one costume: that's fine, since two people signed up to wear that costume on a shift
+still get the warning, but its other versions need the same face character to count.
 
 ## admin_faq
 Where administrators edit the Help page that Ask also answers from: sections and items, dragged

@@ -1,6 +1,11 @@
 /** The costume list's face_character filter value for every tagged costume (CostumeFilter::ANY_FACE_CHARACTER). */
 export const ANY_FACE_CHARACTER = "*";
 
+/** How face characters are compared, as on the event page: trimmed, case ignored. */
+export function faceCharacterKey(character: string): string {
+    return character.trim().toLowerCase();
+}
+
 /**
  * The face character a costume's name points to, to offer with one click (never filled in on its
  * own, so "Vader's Protocol Droid" isn't tagged as Vader by accident). A character already in use

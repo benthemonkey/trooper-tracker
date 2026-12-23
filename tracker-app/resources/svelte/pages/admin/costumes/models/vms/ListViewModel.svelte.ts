@@ -2,14 +2,19 @@ import { ViewModel } from "$lib/domains/types.svelte";
 import { getRoute } from "$lib/utils";
 import { router } from "@inertiajs/svelte";
 import { SvelteSet } from "svelte/reactivity";
+import { ANY_FACE_CHARACTER, faceCharacterKey } from "../face-character";
 import type { CostumeRow, ListPageData } from "../types";
 
 export class ListViewModel extends ViewModel {
     costumes: CostumeRow[] = $state([]);
     search_term: string = $state("");
     face_characters: string[] = $state([]);
+    /** Characters only one costume has, lower case. */
+    single_costume_face_characters: ReadonlySet<string> = $state.raw(new Set());
     /** Show only this character's costumes; ANY_FACE_CHARACTER for every tagged one, "" for all. */
     character_filter: string = $state("");
+    /** The face character filter the page was loaded with (character_filter follows the select). */
+    shown_character: string;
 
     /** The costumes ticked on this page, to tag as one face character. */
     selected = new SvelteSet<number>();
@@ -23,7 +28,9 @@ export class ListViewModel extends ViewModel {
         this.costumes = pageData.costumes.data;
         this.search_term = pageData.search_term;
         this.face_characters = pageData.face_characters;
+        this.setSingleCostumeFaceCharacters(pageData.single_costume_face_characters);
         this.character_filter = pageData.face_character;
+        this.shown_character = pageData.face_character;
     }
 
     search = (e: Event) => {
@@ -49,6 +56,23 @@ export class ListViewModel extends ViewModel {
         }
 
         router.visit(getRoute("admin.costumes.index", params));
+    }
+
+    private setSingleCostumeFaceCharacters(characters: string[]) {
+        this.single_costume_face_characters = new Set(characters.map(faceCharacterKey));
+    }
+
+    /**
+     * The face character the list is showing when only one costume has it, to explain that; null
+     * for every other view.
+     */
+    get only_costume_character(): string | null {
+        const shown = this.shown_character;
+
+        return shown !== "" && shown !== ANY_FACE_CHARACTER
+            && this.single_costume_face_characters.has(faceCharacterKey(shown))
+            ? shown
+            : null;
     }
 
     get all_selected(): boolean {
@@ -102,6 +126,7 @@ export class ListViewModel extends ViewModel {
                 const props = page.props as unknown as ListPageData;
                 this.costumes = props.costumes.data;
                 this.face_characters = props.face_characters;
+                this.setSingleCostumeFaceCharacters(props.single_costume_face_characters);
                 this.clearSelection();
             },
             onError: (errors) => {

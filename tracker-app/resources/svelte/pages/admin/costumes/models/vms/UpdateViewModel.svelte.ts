@@ -1,7 +1,7 @@
 import { SubmitableViewModel, type ISubmitableViewModel, type ITrooperStamps } from "$lib/domains/types.svelte";
 import { getRoute } from "$lib/utils";
 import { router, useForm } from "@inertiajs/svelte";
-import { suggestFaceCharacter } from "../face-character";
+import { faceCharacterKey, suggestFaceCharacter } from "../face-character";
 import type { ICostumeForm, UpdatePageData } from "../types";
 
 export class UpdateViewModel
@@ -13,6 +13,10 @@ export class UpdateViewModel
     organizations: UpdatePageData["organizations"];
     deletion_impact: UpdatePageData["deletion_impact"];
     face_characters: string[];
+    /** Characters only one costume has, lower case. */
+    single_costume_face_characters: ReadonlySet<string>;
+    /** The face character as saved, lower case. */
+    saved_face_character: string;
     trooper_stamps: ITrooperStamps | null;
     show_delete: boolean = $state(false);
     deleting: boolean = $state(false);
@@ -25,6 +29,10 @@ export class UpdateViewModel
         this.organizations = pageData.organizations;
         this.deletion_impact = pageData.deletion_impact;
         this.face_characters = pageData.face_characters;
+        this.single_costume_face_characters = new Set(
+            pageData.single_costume_face_characters.map(faceCharacterKey),
+        );
+        this.saved_face_character = faceCharacterKey(pageData.costume.face_character ?? "");
         this.trooper_stamps = pageData.costume.trooper_stamps;
         this.show_delete = pageData.confirm_delete;
         this.form = useForm<ICostumeForm>({
@@ -41,6 +49,27 @@ export class UpdateViewModel
         }
 
         return suggestFaceCharacter(this.form.name, this.face_characters);
+    }
+
+    /**
+     * The face character typed in when this costume would be the only one with it (it is now, or
+     * no costume has it yet), to explain that; null otherwise.
+     */
+    get only_costume_face_character(): string | null {
+        const typed = this.form.face_character.trim();
+        const key = faceCharacterKey(typed);
+
+        if (key === "") {
+            return null;
+        }
+
+        if (key === this.saved_face_character) {
+            return this.single_costume_face_characters.has(key) ? typed : null;
+        }
+
+        return this.face_characters.some((character) => faceCharacterKey(character) === key)
+            ? null
+            : typed;
     }
 
     useSuggestedFaceCharacter = () => {

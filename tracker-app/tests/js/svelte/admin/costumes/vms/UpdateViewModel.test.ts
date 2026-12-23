@@ -35,6 +35,7 @@ const pageData = (overrides: Partial<UpdatePageData> = {}): UpdatePageData => ({
         trooper_stamps: {} as UpdatePageData['costume']['trooper_stamps'],
     },
     face_characters: ['Darth Vader'],
+    single_costume_face_characters: [],
     organizations: [{ id: 1, name: '501st Legion' }, { id: 2, name: 'Rebel Legion' }],
     deletion_impact: { event_troopers: 0, trooper_costumes: 0 },
     confirm_delete: false,
@@ -77,6 +78,41 @@ describe('UpdateViewModel', () => {
 
         expect(vm.form.face_character).toBe('Darth Vader');
         expect(vm.suggested_face_character).toBeNull();
+    });
+
+    it('explains a face character that only this costume has, whatever its case', () => {
+        const vm = new UpdateViewModel(pageData({
+            costume: { ...pageData().costume, face_character: 'Bossk' },
+            face_characters: ['Bossk', 'Darth Vader'],
+            single_costume_face_characters: ['Bossk', 'Darth Vader'],
+        }));
+        expect(vm.only_costume_face_character).toBe('Bossk');
+
+        vm.form.face_character = ' bossk ';
+
+        expect(vm.only_costume_face_character).toBe('bossk');
+    });
+
+    it('explains a new face character, but not one another costume already has', () => {
+        const vm = new UpdateViewModel(pageData({
+            face_characters: ['Darth Vader'],
+            single_costume_face_characters: ['Darth Vader'],
+        }));
+        expect(vm.only_costume_face_character).toBeNull();
+
+        vm.form.face_character = 'Bossk';
+        expect(vm.only_costume_face_character).toBe('Bossk');
+
+        vm.form.face_character = 'darth vader';
+        expect(vm.only_costume_face_character).toBeNull();
+    });
+
+    it('does not explain a face character other costumes share', () => {
+        const vm = new UpdateViewModel(pageData({
+            costume: { ...pageData().costume, face_character: 'Darth Vader' },
+        }));
+
+        expect(vm.only_costume_face_character).toBeNull();
     });
 
     it('opens the delete confirmation when the page asks for it', () => {

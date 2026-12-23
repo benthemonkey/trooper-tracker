@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Messages\Costumes\PageData;
 
 use App\Messages\Costumes\Queries\GetFaceCharacters;
+use App\Messages\Costumes\Queries\GetSingleCostumeFaceCharacters;
 use App\Messages\Costumes\Resources\CostumeRowResource;
 use App\Models\Costume;
 use App\Models\Filters\CostumeFilter;
@@ -15,7 +16,7 @@ use Hyperdrive\Message;
 /**
  * The Command Staff costume list: one page of costumes with the clubs that offer each and the face
  * character each portrays, plus the characters already in use, to filter by and to tag ticked
- * costumes with. Showing every face character groups the costumes by character.
+ * costumes with, and those only one costume has. Showing every face character groups the costumes by character.
  *
  * @method static array call(CostumeFilter $filter, string|null $search_term = null, string|null $face_character = null)
  */
@@ -48,6 +49,7 @@ final class ListCostumesPageData extends Message
             'search_term' => $this->search_term ?? '',
             'face_character' => $this->face_character ?? '',
             'face_characters' => GetFaceCharacters::call(),
+            'single_costume_face_characters' => GetSingleCostumeFaceCharacters::call(),
         ];
     }
 }

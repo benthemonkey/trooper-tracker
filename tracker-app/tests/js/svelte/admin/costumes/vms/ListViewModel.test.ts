@@ -22,6 +22,7 @@ const pageData = (): ListPageData => ({
     search_term: 'vader',
     face_character: '',
     face_characters: ['Boba Fett'],
+    single_costume_face_characters: [],
 });
 
 describe('ListViewModel', () => {
@@ -97,6 +98,38 @@ describe('ListViewModel', () => {
         expect(vm.face_characters).toEqual(['Darth Vader']);
         expect(vm.selected.size).toBe(0);
         expect(vm.face_character).toBe('');
+    });
+
+    it('explains a face character only one costume has once the list shows just that character', () => {
+        const filtered = (face_character: string) => new ListViewModel({
+            ...pageData(), face_character, single_costume_face_characters: ['bossk'],
+        });
+
+        expect(filtered('Bossk').only_costume_character).toBe('Bossk');
+        expect(filtered('Boba Fett').only_costume_character).toBeNull();
+        expect(filtered('*').only_costume_character).toBeNull();
+        expect(filtered('').only_costume_character).toBeNull();
+    });
+
+    it('goes by the character the page shows, not one picked but not yet loaded', () => {
+        const vm = new ListViewModel({ ...pageData(), single_costume_face_characters: ['Bossk'] });
+
+        vm.character_filter = 'Bossk';
+
+        expect(vm.only_costume_character).toBeNull();
+    });
+
+    it('updates the note once a face character is set', () => {
+        const vm = new ListViewModel({ ...pageData(), face_character: 'Darth Vader' });
+        vm.toggle(vm.costumes[0]);
+        vm.face_character = 'Boba Fett';
+
+        vm.assignFaceCharacter(new Event('submit'));
+        post.mock.lastCall![2].onSuccess({
+            props: { ...pageData(), single_costume_face_characters: ['Darth Vader'] },
+        });
+
+        expect(vm.only_costume_character).toBe('Darth Vader');
     });
 
     it('shows the first error the server sends back', () => {

@@ -48,7 +48,8 @@ class IndexCostumesControllerTest extends TestCase
             ->where('costumes.data', fn ($rows) => collect($rows)->pluck('id')->sort()->values()->all()
                 === collect([$vader->id, $tagged->id])->sort()->values()->all())
             ->where('costumes.data.0.face_character', 'Darth Vader')
-            ->where('face_characters', ['Darth Vader']));
+            ->where('face_characters', ['Darth Vader'])
+            ->where('single_costume_face_characters', []));
     }
 
     public function test_invoke_shows_only_the_chosen_face_character(): void

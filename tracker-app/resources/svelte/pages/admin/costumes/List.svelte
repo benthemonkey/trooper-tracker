@@ -72,6 +72,12 @@
     </form>
 {/if}
 
+{#if vm.only_costume_character}
+    <div class="alert alert-info small">
+        {t(":character has only this one costume. The event page still warns when two people sign up to wear it on the same shift. If :character has other versions, give them the same face character so they count too.", { character: vm.only_costume_character })}
+    </div>
+{/if}
+
 <div class="table-responsive">
     <table class="table table-striped align-middle">
         <thead>

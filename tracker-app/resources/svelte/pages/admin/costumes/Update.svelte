@@ -40,6 +40,11 @@
                     </button>
                 {/if}
             </InputHelp>
+            {#if vm.only_costume_face_character}
+                <div class="alert alert-info small mt-2 mb-0">
+                    {t("This is the only costume with the face character :character. The event page still warns when two people sign up to wear it on the same shift. If :character has other versions, give them the same face character so they count too.", { character: vm.only_costume_face_character })}
+                </div>
+            {/if}
         </InputContainer>
 
         <p class="mb-2">{t("Assigned Organizations")}</p>

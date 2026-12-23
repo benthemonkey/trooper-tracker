@@ -49,6 +49,7 @@ class EditCostumeControllerTest extends TestCase
 
         $response->assertInertia(fn (Assert $page) => $page
             ->where('costume.face_character', 'Darth Vader')
-            ->where('face_characters', ['Boba Fett', 'Darth Vader']));
+            ->where('face_characters', ['Boba Fett', 'Darth Vader'])
+            ->where('single_costume_face_characters', ['Boba Fett', 'Darth Vader']));
     }
 }
