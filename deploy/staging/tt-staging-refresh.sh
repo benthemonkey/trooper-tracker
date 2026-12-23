@@ -224,6 +224,19 @@ log "seed practice items"
 BCRYPT_ROUNDS=4 idle_artisan db:seed --class='Database\Seeders\MidwestGarrison\StagingPracticeSeeder' --force \
     || log "practice items failed (see above); the refresh carries on without them"
 
+#   Home postal codes for Near me: migrate:fresh emptied the table. Copy them from the live copy
+#   rather than downloading the country from GeoNames every week; download only if it has none.
+#   A failure only means troopers' home postal codes don't place them this week.
+log "postal codes"
+if q "INSERT INTO tt_postal_codes SELECT * FROM \`$ACTIVE\`.tt_postal_codes" > /dev/null 2>&1 \
+    && [ "$(q 'SELECT COUNT(*) FROM tt_postal_codes')" -gt 0 ]
+then
+    log "copied $(q 'SELECT COUNT(*) FROM tt_postal_codes') postal codes from $ACTIVE"
+else
+    idle_artisan tracker:import-postal-codes --missing \
+        || log "WARNING: postal codes could not be imported; the refresh carries on without them"
+fi
+
 #   Keep people logged in across the rebuild: file sessions survive (trooper ids are identical),
 #   but remember-me cookies are checked against tt_troopers.remember_token, which the rebuild
 #   resets. Copy the live copy's tokens over for the same trooper id and email. A failure here

@@ -248,6 +248,15 @@ main()
     # What /status reports
     "$PHP" artisan tracker:stamp-deployment "$(git -C "$REPO_DIR" rev-parse HEAD)" --no-interaction
 
+    # Home postal codes for Near me, as tracker-app/deploy.sh does: only if they aren't in yet, after
+    # the site is back up. With --refresh this copy wasn't migrated; the refresh brings them over.
+    if [ "$refresh" != 1 ]
+    then
+        say "import postal codes (if missing)"
+        "$PHP" artisan tracker:import-postal-codes --missing --no-interaction \
+            || say "WARNING: postal codes could not be imported. Run: php artisan tracker:import-postal-codes"
+    fi
+
     if [ "$refresh" = 1 ]
     then
         flock -u 9
