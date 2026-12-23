@@ -24,6 +24,7 @@
     const send = () => vm.send(sign_up.url, form.payload(), {
         shift_id,
         busy: busy_key,
+        announce: { name: "shift_signed_up", properties: { kind: "trooper" } },
         onSuccess: testSiteSignUpAlert.afterSignUp, // Midwest only, temporary: remove at cutover
     });
     const is_sending = $derived(vm.isBusy(busy_key));

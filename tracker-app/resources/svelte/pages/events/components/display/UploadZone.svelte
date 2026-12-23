@@ -29,6 +29,7 @@
         vm.send(url, { images: Array.from(files), upload_type }, {
             files: true,
             only: ["uploads", "flash", "errors"],
+            announce: { name: "photo_uploaded", properties: { count: files.length, type: upload_type } },
         });
     };
 
