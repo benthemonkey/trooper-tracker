@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace TroopTracker\Plugins\Xenforo\Tests;
 
 use App\Models\Event;
+use App\Models\OauthLogin;
 use App\Models\Organization;
+use App\Models\Trooper;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
+use TroopTracker\Plugins\Xenforo\Auth\XenforoLoginProvider;
 use TroopTracker\Plugins\Xenforo\Database\Seeders\MidwestGarrisonForumSeeder;
 use TroopTracker\Plugins\Xenforo\Models\EventThread;
 use TroopTracker\Plugins\Xenforo\Models\OrganizationForum;
@@ -83,5 +86,60 @@ class MidwestGarrisonForumSeederTest extends TestCase
         (new MidwestGarrisonForumSeeder)->run();
 
         $this->assertSame(0, EventThread::query()->count());
+    }
+
+    public function test_it_links_imported_troopers_to_their_legacy_forum_accounts(): void
+    {
+        Schema::create('troopers', function (Blueprint $table): void
+        {
+            $table->unsignedBigInteger('id')->primary();
+            $table->unsignedBigInteger('user_id')->default(0);
+        });
+
+        $linked_by_import = Trooper::factory()->create();
+        $without_forum = Trooper::factory()->create();
+        $already_linked = Trooper::factory()->create();
+        $this->linkForum($already_linked, '900');
+        $taken_forum_id = Trooper::factory()->create();
+
+        DB::table('troopers')->insert([
+            ['id' => $linked_by_import->id, 'user_id' => 701],
+            ['id' => $without_forum->id, 'user_id' => 0],
+            ['id' => $already_linked->id, 'user_id' => 702],
+            //  someone already signed in with forum account 900 and it isn't this trooper's
+            ['id' => $taken_forum_id->id, 'user_id' => 900],
+            //  a legacy row that wasn't imported
+            ['id' => 999999, 'user_id' => 703],
+        ]);
+
+        (new MidwestGarrisonForumSeeder)->run();
+        //  a second run adds nothing
+        (new MidwestGarrisonForumSeeder)->run();
+
+        $this->assertSame(
+            [$linked_by_import->id => '701', $already_linked->id => '900'],
+            OauthLogin::where(OauthLogin::PROVIDER, XenforoLoginProvider::KEY)
+                ->orderBy(OauthLogin::TROOPER_ID)
+                ->pluck(OauthLogin::PROVIDER_ID, OauthLogin::TROOPER_ID)
+                ->all(),
+        );
+    }
+
+    public function test_it_does_nothing_for_forum_accounts_without_the_legacy_table(): void
+    {
+        Trooper::factory()->create();
+
+        (new MidwestGarrisonForumSeeder)->run();
+
+        $this->assertSame(0, OauthLogin::query()->count());
+    }
+
+    private function linkForum(Trooper $trooper, string $forum_user_id): void
+    {
+        OauthLogin::create([
+            OauthLogin::TROOPER_ID => $trooper->id,
+            OauthLogin::PROVIDER => XenforoLoginProvider::KEY,
+            OauthLogin::PROVIDER_ID => $forum_user_id,
+        ]);
     }
 }

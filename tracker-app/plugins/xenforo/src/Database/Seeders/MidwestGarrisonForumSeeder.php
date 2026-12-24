@@ -9,11 +9,13 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use TroopTracker\Plugins\Xenforo\Auth\XenforoLoginProvider;
 use TroopTracker\Plugins\Xenforo\Models\OrganizationForum;
 
 /**
- * The Midwest Garrison forum's event forums and user groups for each organization, and the link
- * from each imported event to its TT1.0 forum thread.
+ * The Midwest Garrison forum's event forums and user groups for each organization, the link
+ * from each imported event to its TT1.0 forum thread, and from each imported trooper to their
+ * forum account.
  *
  * Run after MidwestGarrisonSeeder, with the XenForo plugin enabled and the TT1.0 tables present:
  *   php artisan db:seed \
@@ -75,6 +77,49 @@ class MidwestGarrisonForumSeeder extends Seeder
         }
 
         $this->linkEventThreads();
+        $this->linkForumAccounts();
+    }
+
+    /**
+     * TT1.0 logs troopers in by their forum user id, so each imported trooper starts out linked to
+     * that account. Without this, a trooper whose forum email differs from their tracker email is
+     * sent to register, and every staging rebuild sends signed-in testers back to link again.
+     */
+    private function linkForumAccounts(): void
+    {
+        if (!Schema::hasTable('troopers'))
+        {
+            return;
+        }
+
+        $linked = DB::table('tt_oauth_logins')
+            ->where('provider', XenforoLoginProvider::KEY)
+            ->whereNull('deleted_at');
+
+        DB::table('troopers')
+            ->join('tt_troopers', 'tt_troopers.id', '=', 'troopers.id')
+            ->where('troopers.user_id', '>', 0)
+            ->whereNotIn('troopers.id', (clone $linked)->select('trooper_id'))
+            ->whereNotIn(
+                DB::raw('CAST(troopers.user_id AS CHAR)'),
+                (clone $linked)->select('provider_id'),
+            )
+            ->select(['troopers.id', 'troopers.user_id'])
+            ->orderBy('troopers.id')
+            ->chunk(500, function (Collection $troopers): void
+            {
+                $now = now();
+
+                DB::table('tt_oauth_logins')->insert(
+                    $troopers->map(fn (object $trooper): array => [
+                        'trooper_id' => $trooper->id,
+                        'provider' => XenforoLoginProvider::KEY,
+                        'provider_id' => (string) $trooper->user_id,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ])->all(),
+                );
+            });
     }
 
     /**
