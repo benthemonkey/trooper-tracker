@@ -125,6 +125,36 @@ class MidwestGarrisonForumSeederTest extends TestCase
         );
     }
 
+    public function test_it_marks_forum_linked_troopers_email_verified(): void
+    {
+        Schema::create('troopers', function (Blueprint $table): void
+        {
+            $table->unsignedBigInteger('id')->primary();
+            $table->unsignedBigInteger('user_id')->default(0);
+        });
+
+        $linked_by_import = Trooper::factory()->withUnverifiedEmail()->create();
+        $without_forum = Trooper::factory()->withUnverifiedEmail()->create();
+        $verified_earlier = Trooper::factory()->create([
+            Trooper::EMAIL_VERIFIED_AT => now()->subYear()->startOfSecond(),
+        ]);
+        $this->linkForum($verified_earlier, '900');
+
+        DB::table('troopers')->insert([
+            ['id' => $linked_by_import->id, 'user_id' => 701],
+            ['id' => $without_forum->id, 'user_id' => 0],
+            ['id' => $verified_earlier->id, 'user_id' => 900],
+        ]);
+
+        (new MidwestGarrisonForumSeeder)->run();
+
+        $this->assertNotNull($linked_by_import->refresh()->email_verified_at);
+        $this->assertNull($without_forum->refresh()->email_verified_at);
+        $this->assertTrue(
+            $verified_earlier->refresh()->email_verified_at->isSameDay(now()->subYear())
+        );
+    }
+
     public function test_it_does_nothing_for_forum_accounts_without_the_legacy_table(): void
     {
         Trooper::factory()->create();

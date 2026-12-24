@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TroopTracker\Plugins\Xenforo\Database\Seeders;
 
 use App\Models\Organization;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -120,6 +121,21 @@ class MidwestGarrisonForumSeeder extends Seeder
                     ])->all(),
                 );
             });
+
+        $this->verifyForumLinkedEmails((clone $linked)->select('trooper_id'));
+    }
+
+    /**
+     * A forum login marks the trooper's email verified. A linked trooper never goes through one
+     * before the "verified" middleware, so a session that outlives a staging rebuild would be sent
+     * to verify an email instead.
+     */
+    private function verifyForumLinkedEmails(Builder $linked_trooper_ids): void
+    {
+        DB::table('tt_troopers')
+            ->whereNull('email_verified_at')
+            ->whereIn('id', $linked_trooper_ids)
+            ->update(['email_verified_at' => now()]);
     }
 
     /**
