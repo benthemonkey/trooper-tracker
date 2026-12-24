@@ -154,6 +154,8 @@ idle_artisan plugins:enable outside-troops
 log "enable wrapped plugin"
 idle_artisan plugins:enable wrapped
 idle_artisan db:seed --class='Database\Seeders\MidwestGarrison\StagingWrappedSeeder' --force
+#   music saved on the plugin page is lost with the old copy, so it has to be in .env
+[ -n "$(env_value WRAPPED_MUSIC_URL)" ] || log "WARNING: Wrapped has no music: .env has no WRAPPED_MUSIC_URL"
 #   Sentry only where .env has a DSN: the server, not the local rehearsal. If its Composer package
 #   isn't installed yet it waits, and the next tt-staging-update.sh installs it and turns it on.
 if [ -n "$(env_value SENTRY_DSN)$(env_value SENTRY_BROWSER_DSN)" ]
