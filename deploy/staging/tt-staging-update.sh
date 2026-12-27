@@ -27,7 +27,7 @@ COMPOSER="${TT_COMPOSER:-$HOME/bin/composer.phar}"
 LOCK_FILE="${TT_LOCK_FILE:-$HOME/.tt-staging-refresh.lock}"
 DB_PATTERN="${TT_DB_PATTERN:-^mwg_tt_test_[ab]$}"
 NO_PULL="${TT_NO_PULL:-0}"
-# Paths that feed the Vite build (Tailwind also scans the Blade views)
+# Paths that feed the Vite build (all of resources/, which is simpler than listing its front-end folders)
 FRONT_END_PATHS=(tracker-app/resources tracker-app/package.json tracker-app/package-lock.json tracker-app/vite.config.js)
 
 # Each message names a step; the time the one before it took goes on its own line first
