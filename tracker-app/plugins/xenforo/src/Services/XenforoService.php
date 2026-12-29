@@ -59,6 +59,15 @@ class XenforoService
         return true;
     }
 
+    /**
+     * Whether write calls reach the forum at all. When false (no URL or API key, or
+     * XENFORO_READ_ONLY) they return status 0 without trying, which is not a failure.
+     */
+    public function canWrite(): bool
+    {
+        return !empty($this->base_url) && !empty($this->api_key) && !$this->read_only;
+    }
+
     private function buildApiHeaders(?int $user_id = null): array
     {
         if (empty($this->api_key))

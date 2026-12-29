@@ -161,6 +161,24 @@ class XenforoServiceTest extends TestCase
             ->once();
     }
 
+    public function test_can_write_only_with_a_url_and_key_and_without_read_only(): void
+    {
+        $settings = [
+            'plugins.xenforo.base_url' => 'https://xf.test',
+            'plugins.xenforo.api_key' => 'key-rw',
+            'plugins.xenforo.read_only' => false,
+        ];
+
+        config($settings);
+        $this->assertTrue((new XenforoService)->canWrite());
+
+        config([...$settings, 'plugins.xenforo.api_key' => '']);
+        $this->assertFalse((new XenforoService)->canWrite());
+
+        config([...$settings, 'plugins.xenforo.read_only' => true]);
+        $this->assertFalse((new XenforoService)->canWrite());
+    }
+
     public function test_read_only_still_allows_reads(): void
     {
         config([

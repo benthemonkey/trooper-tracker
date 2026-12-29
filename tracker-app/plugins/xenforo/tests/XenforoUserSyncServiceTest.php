@@ -40,6 +40,7 @@ class XenforoUserSyncServiceTest extends TestCase
         $this->xenforo->shouldReceive('get_user')
             ->andReturn(['status' => 200, 'body' => ['user' => []]])
             ->byDefault();
+        $this->xenforo->shouldReceive('canWrite')->andReturn(true)->byDefault();
         $this->subject = new XenforoUserSyncService($this->xenforo);
     }
 
@@ -298,6 +299,21 @@ class XenforoUserSyncServiceTest extends TestCase
         ]);
 
         $this->subject->syncTrooper($trooper);
+    }
+
+    public function test_sync_trooper_does_not_warn_when_the_forum_refuses_writes(): void
+    {
+        $trooper = Trooper::factory()->create([Trooper::MEMBERSHIP_STATUS => MembershipStatus::ACTIVE->value]);
+
+        $this->xenforo->shouldReceive('resolve_user_id_for_trooper')->andReturn(999);
+        $this->xenforo->shouldReceive('update_user')->once()->andReturn(['status' => 0, 'body' => null]);
+        $this->xenforo->shouldReceive('canWrite')->andReturn(false);
+
+        Log::spy();
+
+        $this->subject->syncTrooper($trooper);
+
+        Log::shouldNotHaveReceived('warning');
     }
 
     public function test_sync_trooper_sends_profile_fields_and_leaves_groups_alone_when_none_are_mapped(): void

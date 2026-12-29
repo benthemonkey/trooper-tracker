@@ -50,7 +50,8 @@ class XenforoUserSyncService
 
         $result = $this->xenforo->update_user($xenforoUserId, $payload);
 
-        if ($result['status'] < 200 || $result['status'] >= 300)
+        //  A write the service refused (no API key, or read-only) is not a sync failure.
+        if (($result['status'] < 200 || $result['status'] >= 300) && $this->xenforo->canWrite())
         {
             Log::warning('Failed to sync trooper to XenForo user', [
                 'trooper_id' => $trooper->id,
