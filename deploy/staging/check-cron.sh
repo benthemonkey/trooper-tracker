@@ -18,8 +18,9 @@ waiting_jobs() { (cd "$APP" && "$PHP" artisan tinker --execute 'echo DB::table("
 
 cron=$(crontab -l)
 
-# the command inside the panel's: setlock -n <lock> sh -c '<command>'
-command_for() { printf '%s\n' "$cron" | grep -v '^#' | grep -- "$1" | head -1 | sed -E "s/.*sh -c '(.*)'$/\1/"; }
+# the command inside the panel's: setlock -n <lock> sh -c '<command>'. The panel can end the
+# command with " ; ", which would stop the "${cmd% >> /dev/null 2>&1}" trims below from matching.
+command_for() { printf '%s\n' "$cron" | grep -v '^#' | grep -- "$1" | head -1 | sed -E -e "s/.*sh -c '(.*)'$/\1/" -e 's/[[:space:];]+$//'; }
 schedule_for() { printf '%s\n' "$cron" | grep -v '^#' | grep -- "$1" | head -1 | awk '{print $1, $2, $3, $4, $5}'; }
 
 echo "== Cron entries"
