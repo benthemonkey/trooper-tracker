@@ -2,10 +2,9 @@
 # fill in. If `ls -d /usr/local/php8*` shows no php84, change the PHP path.
 #
 # DreamHost: add each one in the panel (Advanced > Cron Jobs > Add New Cron Job) with
-# "Use locking" on and "When to run: Custom". The panel allows at most 12 run times an hour;
-# every 10 minutes is enough: the hourly and daily tasks in routes/console.php all land on a
-# 10-minute tick, and the frequent ones (queue heartbeat, health check, password-reset
-# cleanup) just run less often. Server time is Pacific: hour 2 there is 4:00 Central.
+# "Use locking" on and "When to run: Custom". The panel allows at most 12 run times an hour,
+# so the scheduler job runs every 10 minutes and tt-staging-schedule.sh does the minutes in
+# between. Server time is Pacific: hour 2 there is 4:00 Central.
 #
 # After adding them, `bash ~/trooper-tracker/deploy/staging/check-cron.sh` runs them once the
 # way cron does and says whether they work.
@@ -16,7 +15,11 @@
 TT_PHP=/usr/local/php84/bin/php $HOME/trooper-tracker/deploy/staging/tt-staging-refresh.sh
 
 # 2. Laravel scheduler. Custom: every 10 minutes. No email.
-cd $HOME/trooper-tracker/tracker-app && /usr/local/php84/bin/php artisan schedule:run >> /dev/null 2>&1
+#    Laravel runs a task only when schedule:run starts in that task's minute, so the script runs
+#    it at the start of each minute until the next 10-minute run (log, a line a minute:
+#    ~/tt-staging-logs/tt-staging-schedule.log). A bare */10 schedule:run skips most hourly and
+#    daily tasks.
+TT_PHP=/usr/local/php84/bin/php $HOME/trooper-tracker/deploy/staging/tt-staging-schedule.sh >> /dev/null 2>&1
 
 # 3. Laravel queue (no supervisor on shared hosting). Custom: every 10 minutes. No email.
 #    --max-time stays under the interval, so a worker exits before the next one starts.
@@ -25,5 +28,7 @@ cd $HOME/trooper-tracker/tracker-app && /usr/local/php84/bin/php artisan queue:w
 # Elsewhere, as crontab lines:
 #   MAILTO=you@example.com
 #   0 4 * * 1    TT_PHP=/usr/local/php84/bin/php $HOME/trooper-tracker/deploy/staging/tt-staging-refresh.sh
-#   */10 * * * * cd $HOME/trooper-tracker/tracker-app && /usr/local/php84/bin/php artisan schedule:run >> /dev/null 2>&1
+#   */10 * * * * TT_PHP=/usr/local/php84/bin/php $HOME/trooper-tracker/deploy/staging/tt-staging-schedule.sh >> /dev/null 2>&1
+#   (a cron that can run every minute can use Laravel's own line instead:
+#   * * * * * cd $HOME/trooper-tracker/tracker-app && /usr/local/php84/bin/php artisan schedule:run >> /dev/null 2>&1)
 #   */10 * * * * cd $HOME/trooper-tracker/tracker-app && /usr/local/php84/bin/php artisan queue:work --stop-when-empty --max-time=580 >> /dev/null 2>&1

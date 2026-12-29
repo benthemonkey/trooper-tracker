@@ -23,11 +23,14 @@ command_for() { printf '%s\n' "$cron" | grep -v '^#' | grep -- "$1" | head -1 | 
 schedule_for() { printf '%s\n' "$cron" | grep -v '^#' | grep -- "$1" | head -1 | awk '{print $1, $2, $3, $4, $5}'; }
 
 echo "== Cron entries"
-for job in tt-staging-refresh.sh schedule:run queue:work
+for job in tt-staging-refresh.sh tt-staging-schedule.sh queue:work
 do
     cmd=$(command_for "$job")
 
-    if [ -z "$cmd" ]
+    if [ -z "$cmd" ] && [ $job = tt-staging-schedule.sh ] && [ -n "$(command_for schedule:run)" ]
+    then
+        bad "scheduler: still the old */10 schedule:run job, which skips most hourly and daily tasks; change its command to the one in crontab.example"
+    elif [ -z "$cmd" ]
     then
         bad "$job: no cron job"
     elif [[ $cmd == *CHANGE_ME* ]]
@@ -38,12 +41,12 @@ do
     fi
 done
 
-[[ $(printf '%s\n' "$cron" | grep -v '^#' | grep -c -- 'setlock.*\(tt-staging-refresh\|schedule:run\|queue:work\)') -eq 3 ]] \
+[[ $(printf '%s\n' "$cron" | grep -v '^#' | grep -c -- 'setlock.*\(tt-staging-refresh\|tt-staging-schedule\|queue:work\)') -eq 3 ]] \
     && ok "all three use locking" \
     || bad "not all three staging jobs use \"Use locking\" (setlock)"
 
 refresh=$(command_for tt-staging-refresh.sh)
-sched=$(command_for schedule:run)
+sched=$(command_for tt-staging-schedule.sh)
 queue=$(command_for queue:work)
 
 echo "== Refresh script"
@@ -62,8 +65,20 @@ then
 fi
 
 echo "== Scheduler (run once, output shown)"
+sched_log=$HOME/tt-staging-logs/tt-staging-schedule.log
+if [ -f "$sched_log" ]
+then
+    # the cron job logs a line a minute; fewer than ~60 in the last hour means minutes are lost
+    since=$(date -d '-1 hour' '+%F %T')
+    ran=$(awk -v since="$since" '/^[0-9]/ && $1 " " $2 >= since && $3 == "ok"' "$sched_log" | wc -l)
+    other=$(awk -v since="$since" '/^[0-9]/ && $1 " " $2 >= since && $3 != "ok"' "$sched_log" | awk '{print $3}' | sort | uniq -c | awk '{printf "%s%s %s", sep, $1, $2; sep = ", "}')
+    [ "$ran" -ge 58 ] && ok "$ran ok minutes in the last hour${other:+ (also: $other)}" \
+        || bad "only $ran ok minutes in the last hour${other:+ (also: $other)}; see $sched_log"
+else
+    bad "no $sched_log yet (the cron job hasn't run since it changed)"
+fi
 before=$(waiting_jobs)
-if runcron "${sched% >> /dev/null 2>&1}"
+if [ -n "$sched" ] && runcron "${sched% >> /dev/null 2>&1} --once"
 then
     ok "schedule:run worked (waiting jobs: $before -> $(waiting_jobs))"
 else
