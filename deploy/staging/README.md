@@ -15,7 +15,7 @@ plus `XENFORO_READ_ONLY=true`. Mail goes to the log.
 | `legacy-uploads.htaccess` | `tracker-app/public/images/uploads/.htaccess` |
 | `crontab.example` | the DreamHost panel's Cron Jobs (or `crontab -e`) |
 | `check-cron.sh` | run in place from the clone, to test the cron jobs |
-| `test-tt-staging-schedule.sh` | nowhere: tests `tt-staging-schedule.sh` (Linux or Docker, ~45 s) |
+| `test-tt-staging-schedule.sh` | nowhere: tests `tt-staging-schedule.sh` (Linux or Docker, ~1 min) |
 
 ## How the rebuild works
 
@@ -48,9 +48,12 @@ small requests, and plugin changes rebuild it.
 Laravel runs a task only when `schedule:run` starts in that task's minute, and the DreamHost panel
 allows at most 12 run times an hour, so a `*/10` `schedule:run` misses most hourly and daily tasks
 (and `dailyAt('09:15')` always). The panel job therefore runs `tt-staging-schedule.sh` every 10
-minutes, with "Use locking" on. It runs `schedule:run --no-interaction` at the start of each minute
-left in the current 10-minute window (:00-:09, :10-:19, ...), sleeping in between, and exits
-before the next panel run. Panel command (Custom, every 10 minutes, no email):
+minutes, at :07, :17, ... :57, with "Use locking" on. It runs `schedule:run --no-interaction` at
+the start of each minute left in the current 10-minute window (:07-:16, :17-:26, ...), sleeping in
+between, and exits before the next panel run. DreamHost sometimes starts the job a minute or more
+late; the :07 start means the minutes that costs are :07-:09, never :00 or :30, where the hourly
+user sync and the daily and weekly tasks run (seen on 2026-12-29 with :00 windows: 7 of 22 hourly
+syncs lost). Panel command (Custom, minutes 7, 17, 27, 37, 47, 57, every hour, no email):
 
     TT_PHP=/usr/local/php84/bin/php $HOME/trooper-tracker/deploy/staging/tt-staging-schedule.sh >> /dev/null 2>&1
 
@@ -58,7 +61,7 @@ It holds a lock (`~/.tt-staging-schedule.lock`) on top of the panel's, so a seco
 once. A minute that is still running when the next one starts delays it, and if it runs past
 that one too, the one in between is logged `MISSED` (Laravel can't run a minute late). Each minute
 adds a line to `~/tt-staging-logs/tt-staging-schedule.log`: `ok` with the tasks that ran,
-`FAIL exit N` with the last lines of output, `MISSED`, `SKIP` (lock held) or `STOPPED` (killed by
+`FAIL exit N` with the last lines of output, `MISSED` (also for minutes before a late start), `SKIP` (lock held) or `STOPPED` (killed by
 a signal). Past 512 KB (about five days) it moves to `.log.1`. A gap with no lines means the
 process was gone, e.g. DreamHost's procwatch killed it; it sleeps between minutes, so that
 shouldn't happen, but if it does the next panel run carries on. `check-cron.sh` counts the `ok`

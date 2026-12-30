@@ -4,27 +4,35 @@
 #
 # Laravel runs a task only when `schedule:run` starts in that task's minute, and the DreamHost
 # panel allows at most 12 run times an hour, so a */10 `schedule:run` skips most hourly and daily
-# tasks (and every `dailyAt('09:15')`). This script is that */10 job: it runs `schedule:run` at
-# the start of each minute left in the current 10-minute window (:00-:09, :10-:19, ...), sleeping
-# in between, and exits before the next window's run starts.
+# tasks (and every `dailyAt('09:15')`). This script is that 10-minute job: it runs `schedule:run`
+# at the start of each minute left in the current 10-minute window, sleeping in between, and exits
+# before the next window's run starts.
+#
+# The windows start 7 minutes past (:07-:16, :17-:26, ...), so the panel job runs at :07, :17,
+# ..., :57. DreamHost sometimes starts a job a minute or more late, and the minutes a late start
+# loses are then :07-:09, where only every-minute tasks are due. The :00 and :30 minutes (the
+# hourly user sync and every daily and weekly task) fall a few minutes into a window, and a slow
+# task at :00 still has six minutes before the next run's start.
 #
 #   tt-staging-schedule.sh          the cron job
 #   tt-staging-schedule.sh --once   one `schedule:run` now, output shown, no lock (check-cron.sh)
 #
 # One line per minute goes to ~/tt-staging-logs/tt-staging-schedule.log: when, ok/FAIL/MISSED,
 # how long it took and which tasks ran. Past TT_SCHEDULE_LOG_MAX bytes it moves to .log.1.
-# A minute shows MISSED when the minute before it was still running when it ended; a minute
-# with no line at all means the process wasn't running (DreamHost's procwatch killed it, or
-# the panel job didn't start).
+# A minute shows MISSED when the minute before it was still running when it ended, or when this
+# run started after it; a minute with no line at all means the process wasn't running
+# (DreamHost's procwatch killed it, or the panel job didn't start).
 #
 PHP=${TT_PHP:-/usr/local/php84/bin/php}
 APP=${TT_APP_DIR:-$HOME/trooper-tracker/tracker-app}
 LOG=${TT_SCHEDULE_LOG:-$HOME/tt-staging-logs/tt-staging-schedule.log}
 LOG_MAX=${TT_SCHEDULE_LOG_MAX:-524288}
 LOCK=${TT_SCHEDULE_LOCK:-$HOME/.tt-staging-schedule.lock}
-# Seconds in a minute and in the cron job's interval. Only the tests change these.
+# Seconds in a minute, in the cron job's interval, and past the hour that the windows start
+# (the panel job's minute). Only the tests change these.
 TICK=${TT_SCHEDULE_TICK:-60}
 WINDOW=${TT_SCHEDULE_WINDOW:-600}
+OFFSET=${TT_SCHEDULE_OFFSET:-420}
 
 mkdir -p "$(dirname "$LOG")"
 
@@ -84,8 +92,15 @@ trap '[ -n "$sleeper" ] && kill "$sleeper" 2>/dev/null; log_line $(( $(now_ms) /
 
 now=$(( $(now_ms) / 1000 ))
 minute=$(( now - now % TICK ))
-window_end=$(( now - now % WINDOW + WINDOW ))
+window_start=$(( now - (now - OFFSET) % WINDOW ))
+window_end=$(( window_start + WINDOW ))
 failed=0
+
+# minutes of this window that passed before the panel job started us
+for (( m = window_start; m < minute; m += TICK ))
+do
+    log_line "$m" "MISSED (this run started $(( now - window_start ))s into its window)"
+done
 
 while [ $minute -lt $window_end ]
 do

@@ -46,6 +46,15 @@ done
     && ok "all three use locking" \
     || bad "not all three staging jobs use \"Use locking\" (setlock)"
 
+# tt-staging-schedule.sh's windows start at :07, :17, ...; a job started at :00, :10, ... runs
+# only the first 7 minutes of each window and leaves :07-:09 to nobody
+sched_minutes=$(schedule_for tt-staging-schedule.sh | awk '{print $1}')
+case $sched_minutes in
+    "") ;;
+    7,17,27,37,47,57|7-59/10|7-57/10) ok "scheduler runs at :07, :17, ... :57" ;;
+    *) bad "scheduler runs at minute(s) '$sched_minutes'; set the panel job to Custom, minutes 7, 17, 27, 37, 47, 57" ;;
+esac
+
 refresh=$(command_for tt-staging-refresh.sh)
 sched=$(command_for tt-staging-schedule.sh)
 queue=$(command_for queue:work)

@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # Tests tt-staging-schedule.sh against a stand-in for php, with the minute shrunk to a second
-# and the 10-minute window to 5 seconds (about 45 seconds in all). Needs Linux (flock, GNU
+# and the 10-minute window to 5 seconds (about a minute in all). Needs Linux (flock, GNU
 # date); from the Midwest workspace on Windows:
 #
 #   docker run --rm -v "$(cygpath -m "$PWD/trooper-tracker/deploy/staging"):/s:ro" php:8.4-cli bash /s/test-tt-staging-schedule.sh
@@ -49,7 +49,7 @@ wrapper()
         STUB_SLOW_CALL="${SLOW_CALL:-}" STUB_SLOW_FOR="${SLOW_FOR:-0}" STUB_FAIL_CALL="${FAIL_CALL:-}" \
         TT_PHP="$WORK/bin/php" TT_APP_DIR="$WORK/app" TT_SCHEDULE_LOG="$LOG" \
         TT_SCHEDULE_LOG_MAX="${LOG_MAX:-524288}" TT_SCHEDULE_LOCK="$WORK/lock" \
-        TT_SCHEDULE_TICK=1 TT_SCHEDULE_WINDOW=5 \
+        TT_SCHEDULE_TICK=1 TT_SCHEDULE_WINDOW=5 TT_SCHEDULE_OFFSET="${WIN_OFFSET:-0}" \
         bash "$SCRIPT" "$@"
 }
 
@@ -89,6 +89,22 @@ reset 2
 at_window 2500
 wrapper
 check "runs the rest of the window: $(call_secs)" [ "$(call_secs)" = "$((W+2)) $((W+3)) $((W+4))" ]
+check "logs the two minutes it started after as MISSED" [ "$(lines ' MISSED (this run started 2s into its window)')" = 2 ]
+check "first MISSED line is the window's first minute" grep -q "^$(date -d "@$W" '+%F %T') MISSED" "$LOG"
+
+echo "== Windows that start past the boundary (the panel job at :07, :17, ...)"
+reset 10
+at_window 2050
+WIN_OFFSET=2 wrapper
+ended=$(now_ms)
+check "runs the window from its offset: $(call_secs)" [ "$(call_secs)" = "$((W+2)) $((W+3)) $((W+4)) $((W+5)) $((W+6))" ]
+check "nothing MISSED" [ "$(lines ' MISSED ')" = 0 ]
+check "ends before the next window's start" [ $ended -lt $(( (W + 7) * 1000 + 400 )) ]
+reset 11
+at_window 1500
+WIN_OFFSET=2 wrapper
+check "started before its offset, it finishes the previous window: $(call_secs)" [ "$(call_secs)" = "$((W+1))" ]
+check "and logs that window's earlier minutes as MISSED" [ "$(lines ' MISSED ')" = 4 ]
 
 echo "== A second copy while one runs"
 reset 3
