@@ -1,6 +1,25 @@
-# TroopTracker — Claude Code Reference
+# TroopTracker — Agent Reference
 
 TroopTracker is a Laravel application for managing costuming club activities — events, trooper profiles, memberships, achievements, notifications, and organization hierarchies. It supports multiple organizations with role-based access control.
+
+This is the one instruction file for every coding agent (Claude Code, Codex, Copilot, ...) and for
+people. `AGENTS.md` and `.github/copilot-instructions.md` only point here: change this file, not
+those.
+
+---
+
+## Domain Vocabulary
+
+The app serves the 501st Legion and other Star Wars costuming clubs. Use their words in code,
+factories and tests:
+
+- **Trooper**, never User: the logged-in member. There is no `User` model; `Auth::user()` returns
+  a `Trooper`, and tests log in with `$this->actingAs($trooper)`.
+- **Event** (members say *troop*): a costumed appearance, with shifts troopers sign up for.
+- **Costume**: an approved costume a trooper owns.
+- **Organization**: the club hierarchy, Club → Garrison → Squad, stored as `OrganizationType`
+  `organization` → `region` → `unit`.
+- **Notice**: an announcement shown in the app to an organization's troopers between two dates.
 
 ---
 
@@ -10,7 +29,7 @@ TroopTracker is a Laravel application for managing costuming club activities —
 |-------|-----------|
 | Backend | PHP 8.4+, Laravel |
 | Database | MySQL 8.0+ (SQLite in-memory for tests) |
-| Frontend | Inertia 2 + Svelte 5 + TypeScript; Blade for static pages; Bootstrap 5.2x |
+| Frontend | Inertia (inertia-laravel 2, @inertiajs/svelte 3) + Svelte 5 + TypeScript; Blade for static pages; Bootstrap 5.3 (Bootswatch Darkly) |
 | Build | Vite, npm |
 | Testing | PHPUnit, Vitest, Playwright |
 | Code quality | Pint (formatting) |
@@ -158,11 +177,11 @@ In addition to Commands and Queries (see Hyperdrive Messages above), page-facing
 - Blade views get PHP objects, not a serialized payload, so this applies to Svelte only.
 
 **Calling conventions:**
-- Page requests: `PageData::call($request)` — automatically hydrates constructor parameters from request inputs, query strings, route parameters, and route model bindings.
+- Page requests: `PageData::call($request)` — automatically hydrates constructor parameters from the validated form data (the query string for a plain `Request`), then route parameters and route model bindings, then the actor; explicit `::call()` arguments win (`packages/hyperdrive/README.md`).
 - Everywhere else: explicit named arguments (e.g. `Query::call(organization_id: 123)`) to keep dependencies clear and refactoring safe.
 - Hyperdrive turns raw values into enums (and ids into bound models) for named arguments too, so pass `status: $request->validated('status')` rather than `EventTrooperStatus::from(...)`. Convert in the controller only when a bad value must give a specific response (a 404 for a tampered signed link).
 - Maintain PHPDoc annotations on static `::call()` methods to preserve constructor autocomplete/Intellisense.
-- For messages needing the authenticated user, inject `Actor $actor` in the constructor — this explicitly distinguishes the active session user from target user records fetched via lookup.
+- For messages needing the authenticated user, inject `Actor $actor` in the constructor (type-hinted exactly as `Hyperdrive\Contracts\Actor`, or it isn't bound) — this explicitly distinguishes the active session user from target user records fetched via lookup.
 
 ### Styling
 
@@ -273,6 +292,8 @@ tracker-app/
 - Methods ≤ 30 lines; extract private helpers if needed
 - No comments unless the WHY is non-obvious
 - `declare(strict_types=1);` at the top of every PHP file
+- Errors never pass silently: validate explicitly rather than swallow an exception or fall back
+  without saying so
 
 ### Controllers
 
@@ -303,7 +324,7 @@ Controller names follow the same `[Verb][Object][Optional Detail]` rule as Comma
 share the message's name where there is one (`LoginTrooperController` → `LoginTrooper`). Pages
 start with `Show` (one page or thing), `List` (a list), `Download`, or `Search`; a page that is
 the form for a command is `Show[Thing]FormController` (`ShowLoginFormController`,
-`ShowSetupFormController`). Drop `Submit`: the form's POST is named after what it does.
+`ShowRegistrationFormController`). Drop `Submit`: the form's POST is named after what it does.
 
 A controller's form request mirrors its path and name: `Controllers/Events/Commands/UpdateTrooperSignUpController`
 uses `Requests/Events/Commands/UpdateTrooperSignUpRequest`, and its test is
@@ -370,12 +391,12 @@ Controllers that render pages extend `PageController`, which provides the breadc
 
 | Element | Convention | Example |
 |---------|-----------|---------|
-| Table names | Plural `snake_case` | `troopers`, `event_troopers` |
+| Table names | `tt_` + plural `snake_case` | `tt_troopers`, `tt_events` |
 | Column names | `snake_case` | `first_name`, `event_date` |
 | Boolean columns | `is_`, `can_`, `has_`, `should_` prefix | `is_verified`, `has_limits` |
 | Primary key | `id` | Auto-incrementing integer |
 | Foreign keys | `singular_table_id` | `trooper_id`, `event_id` |
-| Pivot tables | Alphabetized singular names | `event_trooper` |
+| Link (pivot) tables | `tt_` + one side singular + the other plural | `tt_event_troopers`, `tt_trooper_costumes` |
 | Timestamps | `created_at`, `updated_at` | Standard Eloquent |
 | Soft deletes | `deleted_at` | SoftDeletes trait |
 | Plugin tables | `tt_<core entity>_<plugin>[_<things>]` (see `docs/PLUGINS.md`) | `tt_organization_google_sheets`, `tt_trooper_holonet_links` |
@@ -386,7 +407,14 @@ php artisan code:models
 php artisan fabricator:generate-factories
 ```
 
-Do not edit anything in `app/Models/Base/` — it is overwritten on regeneration.
+Do not edit anything in `app/Models/Base/` — it is overwritten on regeneration. The base models
+are generated by `reliese/laravel`; scopes, accessors and helpers go in the model in `app/Models/`
+that extends them (`Trooper extends Base\Trooper`).
+
+- Refer to columns by the model's constants, not strings: `Trooper::EMAIL`,
+  `->where(Trooper::MEMBERSHIP_ROLE, ...)`, `->state([Trooper::EMAIL => ...])`.
+- Relationship methods are `snake_case` (`event_guests()`, `trooper_costume()`), not Eloquent's
+  usual camelCase.
 
 ---
 
@@ -400,8 +428,8 @@ Do not edit anything in `app/Models/Base/` — it is overwritten on regeneration
 | Jobs | Feature | Queue concerns + orchestration |
 | Console Commands | Feature | Argument parsing + console output |
 | Messages (Commands/Queries/PageData) | Unit | Isolated business logic |
-| Policies | Unit | Authorization logic in isolation |
-| Rules | Unit | Validation logic in isolation |
+| Policies | Feature (`tests/Feature/Policies`) | Authorization logic against real records |
+| Rules | Feature (`tests/Feature/Rules`) | Validation logic against real records |
 | Services | Unit | Isolated, no framework infrastructure |
 | Plugin code (`plugins/<slug>/src`) | `plugins/<slug>/tests` | Runs in the `Plugins` suite; core tests must not depend on a real plugin |
 | Front-end modules (`resources/js`) | Vitest | Plain JS logic such as the request parsers; `tests/js` mirrors `resources/js` |
@@ -412,7 +440,12 @@ Do not edit anything in `app/Models/Base/` — it is overwritten on regeneration
 - Subject under test is always `$subject`
 - Mocking: Mockery with `shouldReceive()` chain
 - Stubbing messages in controller/job/console tests: `Tests\Concerns\FakesMessages`
-- Factory states for setup: `asSystemOwner()`, `asActive()`, etc.
+- Factory states for setup: `asSystemOwner()`, `asActive()`, `withPassword()`, etc. When a test
+  needs setup no state covers, add a state to the factory rather than setting attributes after
+  `create()`
+- Test what a trooper sees or what ends up stored (`assertSeeText`, `assertRedirect`,
+  `assertSessionHas`, model attributes), not markup, CSS classes, element counts or view and
+  file names
 - Test DB: SQLite in-memory (configured in `phpunit.xml`)
 - Front-end: `npm test` runs Vitest (`vitest.config.js`, `tests/js/**/*.test.js`)
 - Before calling a change done, follow `.claude/skills/verify-changes/SKILL.md`: the tests that cover it first, then the gates CI runs
@@ -441,9 +474,11 @@ Inject via constructor or `__invoke` parameter:
 
 | Service | Methods |
 |---------|---------|
-| `FlashMessageService` | `success()`, `error()`, `warning()`, `info()` |
-| `BreadCrumbService` | `add(string $title, ?string $url)`, `get(): Collection` |
+| `BreadCrumbService` | `add(string $title)`, `addRoute(string $title, string $route, array $parms = [])`, `getCrumbs(): array` |
 | `GeocodingService` | `getLatitudeLongitude(string $query, ?string $country_code = null): ?array` |
+
+Flash messages (toasts) go through the `App\Enums\FlashType` enum, not a service:
+`FlashType::success($text)`, `FlashType::danger($text)`, `FlashType::created($model)`.
 
 ---
 
@@ -560,7 +595,9 @@ Policies live in `app/Policies/` and use `HasTrooperPermissionsTrait`:
 $this->authorize('update', $event);  // Calls EventPolicy::update()
 ```
 
-Available policies: `AwardPolicy`, `EventPolicy`, `NoticePolicy`, `OrganizationPolicy`, `TrooperPolicy`.
+Available policies: `AwardPolicy`, `CostumePolicy`, `EventPolicy`, `EventTypePolicy`,
+`EventUploadPolicy`, `FaqPolicy`, `FaqSectionPolicy`, `NoticePolicy`, `OrganizationPolicy`,
+`TrooperPolicy`, `TrooperRequestPolicy`.
 
 ---
 
@@ -587,6 +624,7 @@ Available policies: `AwardPolicy`, `EventPolicy`, `NoticePolicy`, `OrganizationP
 | Topic | File |
 |-------|------|
 | Architecture deep-dive | `docs/ARCHITECTURE.md` |
+| Hyperdrive messages (hydration, actor, lifecycle events) | `tracker-app/packages/hyperdrive/README.md` |
 | Coding conventions | `docs/CODING_CONVENTIONS.md` |
 | Project directory structure | `docs/PROJECT_STRUCTURE.md` |
 | Database schema & ERD | `docs/DATABASE.md` |

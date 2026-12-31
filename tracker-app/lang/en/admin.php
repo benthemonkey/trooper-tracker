@@ -309,6 +309,10 @@ return [
     'From :date' => 'From :date',
     'from :date' => 'from :date',
     'Fulfillment' => 'Fulfillment',
+    // Midwest only: the command staff's wording. Upstream (#792) uses the key text.
+    'Funds raised by a charitable event that our organization attended or supported, such as a charity walk or benefit.' => 'Money someone else donated in our name, such as a library\'s donation for our appearance. Don\'t enter money the event itself raised, such as a charity walk\'s total.',
+    // Midwest only: the command staff's wording. Upstream (#792) uses the key text.
+    'Funds raised through our own fundraising efforts or donated specifically in recognition of our appearance.' => 'Money we raised ourselves as a fundraiser, such as our own donation collection.',
     'Future' => 'Future',
     'Galactic Impact' => 'Galactic Impact',
     'Ghost Count' => 'Ghost Count',
@@ -408,10 +412,6 @@ return [
     'Mission Review' => 'Mission Review',
     'Moderator' => 'Moderator',
     'Moderator (change organizations)' => 'Moderator (change organizations)',
-    // Midwest only: the command staff's wording. Upstream (#792) uses the key text.
-    'Money donated because we appeared, or raised by our own fundraising: a donation for our appearance at a birthday party, a Blast-a-Trooper booth, or our own team at a charity walk.' => 'Money we raised ourselves as a fundraiser, such as our own donation collection.',
-    // Midwest only: the command staff's wording. Upstream (#792) uses the key text.
-    'Money the event raised that it would most likely have raised without us, such as a charity walk where we only did photo ops.' => 'Money someone else donated in our name, such as a library\'s donation for our appearance. Don\'t enter money the event itself raised, such as a charity walk\'s total.',
     'Monthly awards must use the first day of the month.' => 'Monthly awards must use the first day of the month.',
     'Move this photo to Admin Uploads? It will be removed from Mission Review and member/gallery photo views.' => 'Move this photo to Admin Uploads? It will be removed from Mission Review and member/gallery photo views.',
     'Move this photo to Mission Review? It may become visible in member event photos and the service-record photo gallery.' => 'Move this photo to Mission Review? It may become visible in member event photos and the service-record photo gallery.',
@@ -490,6 +490,7 @@ return [
     'Once saved, shifts can be added/edited for this event.' => 'Once saved, shifts can be added/edited for this event.',
     'Only an administrator can change a trooper to or from this status.' => 'Only an administrator can change a trooper to or from this status.',
     'Only Command Staff for the hosting organization can change the roster.' => 'Only Command Staff for the hosting organization can change the roster.',
+    'Only report confirmed fundraising amounts. Do not duplicate amounts across shifts or include direct funds again as indirect funds.' => 'Only report confirmed fundraising amounts. Do not duplicate amounts across shifts or include direct funds again as indirect funds.',
     'Operations Dashboard' => 'Operations Dashboard',
     'Optional YouTube URL (watch or embed format). Leave blank for Q&A items.' => 'Optional YouTube URL (watch or embed format). Leave blank for Q&A items.',
     'Order' => 'Order',
@@ -564,6 +565,7 @@ return [
     'Removed :trooper from :organization' => 'Removed :trooper from :organization',
     'Removed award from :name' => 'Removed award from :name',
     'Report data below will be filtered to align with your current moderation privileges. Should your clearance ever improve, additional results may become available. Until then, thank you for your patience. We admire your initiative, even if the Empire does not.' => 'Report data below will be filtered to align with your current moderation privileges. Should your clearance ever improve, additional results may become available. Until then, thank you for your patience. We admire your initiative, even if the Empire does not.',
+    'Reporting' => 'Reporting',
     'Reports' => 'Reports',
     'Reports & Stats' => 'Reports & Stats',
     'Reports Dashboard' => 'Reports Dashboard',

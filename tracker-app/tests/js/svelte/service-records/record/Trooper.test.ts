@@ -53,7 +53,23 @@ const props = (overrides: Partial<ServiceRecordPageData> = {}): ServiceRecordPag
         indirect_funds: '$1.2K',
         total_donated: null,
         donation_months: null,
-        milestones: [{ description: '10 troops', icon: 'fa-star', is_501st: true }],
+        ribbon_racks: [
+            { club: 'All clubs', ribbon: 'all-clubs', awards: [{ count: 1, milestone: 'First Troop', title: 'First Muster Citation' }] },
+            {
+                club: 'Rebel Legion',
+                ribbon: 'rebel-legion',
+                awards: [
+                    { count: 1, milestone: 'First Troop', title: 'Vanguard Initiation Ribbon' },
+                    { count: 10, milestone: '10 Troops', title: 'Outer Rim Relief Medal' },
+                ],
+            },
+            {
+                club: 'Monthly support',
+                ribbon: 'supporter',
+                awards: [{ count: 12, milestone: '12 Months', title: '1 Year Supporter' }],
+            },
+        ],
+        milestones: [{ description: 'All Squads - Sector Sweep', icon: 'fa-network-wired' }],
         donor_image_url: null,
         donor_url: null,
     },
@@ -80,8 +96,39 @@ describe('Trooper service record', () => {
 
         expect(screen.getByRole('heading', { level: 2 }).textContent).toContain('TK-421');
         expect(screen.getByText('// Recruit')).toBeTruthy();
-        expect(screen.getByText('10 troops')).toBeTruthy();
+        expect(screen.getByText('All Squads - Sector Sweep')).toBeTruthy();
         expect(screen.getByText('$1.2K')).toBeTruthy();
+    });
+
+    it('names the ribbon picked, and the one pointed at while it is', async () => {
+        render(Trooper, props());
+        expect(screen.getByText('First Muster Citation')).toBeTruthy();
+        expect(screen.getByText('All clubs, First Troop')).toBeTruthy();
+
+        await fireEvent.click(screen.getByRole('radio', { name: 'Outer Rim Relief Medal, 10 Troops' }));
+        expect(screen.getByText('Outer Rim Relief Medal')).toBeTruthy();
+        expect(screen.getByText('Rebel Legion, 10 Troops')).toBeTruthy();
+
+        const other = screen.getByRole('radio', { name: 'Vanguard Initiation Ribbon, First Troop' }).closest('label')!;
+        await fireEvent.pointerEnter(other);
+        expect(screen.getByText('Vanguard Initiation Ribbon')).toBeTruthy();
+
+        await fireEvent.pointerLeave(other);
+        expect(screen.getByText('Outer Rim Relief Medal')).toBeTruthy();
+    });
+
+    it('shows support milestones as a rack of their own', async () => {
+        render(Trooper, props());
+
+        expect(document.querySelector('.ribbon-supporter')).toBeTruthy();
+        await fireEvent.click(screen.getByRole('radio', { name: '1 Year Supporter, 12 Months' }));
+        expect(screen.getByText('Monthly support, 12 Months')).toBeTruthy();
+    });
+
+    it('shows no racks for a trooper without troops', () => {
+        render(Trooper, props({ summary: { ...props().summary, ribbon_racks: [], milestones: [] } }));
+
+        expect(screen.queryByRole('radio')).toBeNull();
     });
 
     it('links the donor badge only when the garrison sets a donor page', () => {

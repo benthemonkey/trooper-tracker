@@ -152,8 +152,12 @@ are turned on or off on My account, Notifications tab.
 The member's own service record. The summary shows troops, mission hours, rank (rank names follow
 their Theme), position, charity raised (direct and indirect funds; direct is money we
 raised ourselves as a fundraiser, indirect is money someone else donated in our name) and
-achievements. If shifts
-need confirming it says so, with "Made It" and "Missed It" buttons. Tabs: Upcoming (shifts they
+achievements. Troop milestones show as
+a rack of ribbons per club: the colors say which club, the stripes and stars how many troops.
+Donation milestones show as two more racks below them: "Monthly support" (gold ribbons, for 12,
+24, 36 and 60 months with a donation) and "Donations" (blue ribbons, for $100, $250, $500 and
+$1,000 donated). Point at or tap a ribbon to see its award name and what it counts. If shifts need confirming it says so,
+with "Made It" and "Missed It" buttons. Tabs: Upcoming (shifts they
 are signed up for), History (past shifts with the costume worn and the club credited; switch
 between table and card view), Awards, Costumes, Photos (photos they are tagged in; tag themselves
 by opening a photo's event and pressing "Tag me") and Support (their donations to the garrison).
@@ -165,8 +169,11 @@ total troops and top troopers.
 
 ## achievements
 Achievements troopers earned recently, with the date each was earned. A member's own achievements
-are on their service record. Troop milestones name the club they were reached with. Members who
-troop with more than one club also get "All clubs" milestones, counting all their troops.
+are on their service record. Troop milestones name the club they were reached with,
+and each club has its own award names and ribbon colors for the same troop counts (first troop, 10,
+25, 50, 75, 100, 150, 200, 250, 300, 400, 500 and 501). Members who
+troop with more than one club also get "All clubs" milestones, counting all their troops. Donation
+milestones show the gold Monthly support or blue Donations ribbon.
 
 ## awards
 Awards given to troopers in the last 360 days, with the date and the recipient, newest first. Pick a
@@ -244,7 +251,8 @@ to make a new event from it (pick the host, name and new start). The edit page h
   tab says what goes where. Direct $: money we raised ourselves as a fundraiser, such as our own
   donation collection. Indirect $: money someone else donated in our name, such as a library's
   donation for our appearance. Money the event itself raised, such as a charity walk's total, is
-  not entered.
+  not entered. Only confirmed amounts are reported, never repeated across shifts, and direct funds
+  are not entered again as indirect.
 - Roster: add a trooper to a shift (Find a Trooper, costume, club, station), remove someone, or
   change the club credited. Only command staff of the hosting club can change the roster.
 - Administrative Uploads and Mission Review: upload or delete the event's instructional photos
