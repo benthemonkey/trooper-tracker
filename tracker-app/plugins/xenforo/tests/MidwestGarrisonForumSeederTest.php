@@ -41,7 +41,7 @@ class MidwestGarrisonForumSeederTest extends TestCase
 
         $forum = OrganizationForum::forOrganization($garrison->id);
         $this->assertSame(222, $forum->event_forum_id);
-        $this->assertSame(332, $forum->archive_forum_id);
+        $this->assertSame(353, $forum->archive_forum_id);
         $this->assertSame(1504, $forum->active_group_id);
 
         $this->assertSame(1503, OrganizationForum::forOrganization($squad->id)->active_group_id);

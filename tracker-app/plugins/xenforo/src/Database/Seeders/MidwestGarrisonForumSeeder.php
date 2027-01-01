@@ -27,9 +27,9 @@ class MidwestGarrisonForumSeeder extends Seeder
     //  "Event Planning" on the forum
     private const EVENT_FORUM = 222;
 
-    //  Midwest archives by year: 332 is "2026 Completed Events", and 353 takes over on 2027-01-01.
+    //  Midwest archives by year: 353 is "2027 Completed Events" (332 was 2026); change it each January.
     //  This value is rebuilt nightly on staging; a live site changes it on the organization's admin page.
-    private const ARCHIVE_FORUM = 332;
+    private const ARCHIVE_FORUM = 353;
 
     /**
      * Keyed by [parent name, organization name]; a null parent means a club. A club's group sits
