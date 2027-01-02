@@ -31,7 +31,7 @@
                         <span class="page-link">&hellip;</span>
                     </li>
                 {:else}
-                    {@const link = item.link}
+                    {const link = $derived(item.link)}
                     <li
                         class={[
                             "page-item",

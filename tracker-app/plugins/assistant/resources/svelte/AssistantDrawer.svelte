@@ -99,8 +99,7 @@
 
 <div
     id="assistant-drawer"
-    class="offcanvas offcanvas-end assistant-drawer"
-    class:open={vm.is_open}
+    class={["offcanvas offcanvas-end assistant-drawer", vm.is_open && "open"]}
     role="dialog"
     aria-modal="true"
     aria-labelledby="assistant-title"

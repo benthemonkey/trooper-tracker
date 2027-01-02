@@ -14,7 +14,7 @@
     </p>
     <div class="border rounded p-2 mb-3 hosting-picker">
         {#each vm.hosting_organizations as organization (organization.id)}
-            {@const id = String(organization.id)}
+            {const id = $derived(String(organization.id))}
             <div class="form-check py-1" style="margin-left: {organization.depth * 1.5}rem;">
                 <input
                     class="form-check-input"

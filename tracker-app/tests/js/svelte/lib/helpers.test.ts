@@ -147,13 +147,13 @@ describe('sortable action', () => {
     });
 });
 
-describe('tooltip action', () => {
+describe('tooltip attachment', () => {
     beforeEach(() => tooltips.clear());
 
     it('adds a tooltip that can be reached by keyboard', () => {
         const span = document.createElement('span');
 
-        tooltip(span, 'Stand-by');
+        tooltip('Stand-by')(span);
 
         expect(span.getAttribute('data-bs-title')).toBe('Stand-by');
         expect(span.getAttribute('tabindex')).toBe('0');
@@ -165,8 +165,8 @@ describe('tooltip action', () => {
         const span = document.createElement('span');
         span.setAttribute('tabindex', '-1');
 
-        tooltip(button, 'Save');
-        tooltip(span, 'Hint');
+        tooltip('Save')(button);
+        tooltip('Hint')(span);
 
         expect(button.hasAttribute('tabindex')).toBe(false);
         expect(span.getAttribute('tabindex')).toBe('-1');
@@ -175,34 +175,32 @@ describe('tooltip action', () => {
     it('adds no tooltip without text', () => {
         const span = document.createElement('span');
 
-        tooltip(span, '');
-
+        expect(tooltip('')(span)).toBeUndefined();
+        expect(tooltip(null)(span)).toBeUndefined();
         expect(tooltips.has(span)).toBe(false);
     });
 
-    it('follows the text as it changes, and goes away with it', () => {
+    it('takes the new text when Svelte runs it again', () => {
         const span = document.createElement('span');
-        const action = tooltip(span, null);
+        const remove = tooltip('Going')(span) as () => void;
+        const first = tooltips.get(span)!;
 
-        action.update('Going');
-        expect(tooltips.has(span)).toBe(true);
+        remove();
+        tooltip('Stand-by')(span);
 
-        const instance = tooltips.get(span)!;
-        action.update('Stand-by');
-        expect(instance.setContent).toHaveBeenCalledWith({ '.tooltip-inner': 'Stand-by' });
-
-        action.update(null);
-        expect(instance.dispose).toHaveBeenCalled();
-        expect(tooltips.has(span)).toBe(false);
+        expect(first.dispose).toHaveBeenCalled();
+        expect(span.getAttribute('data-bs-title')).toBe('Stand-by');
+        expect(tooltips.get(span)).not.toBe(first);
     });
 
     it('removes the tooltip with the element', () => {
         const span = document.createElement('span');
-        const action = tooltip(span, 'Going');
+        const remove = tooltip('Going')(span) as () => void;
         const instance = tooltips.get(span)!;
 
-        action.destroy();
+        remove();
 
         expect(instance.dispose).toHaveBeenCalled();
+        expect(tooltips.has(span)).toBe(false);
     });
 });

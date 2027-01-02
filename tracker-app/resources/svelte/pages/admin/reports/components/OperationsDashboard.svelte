@@ -99,7 +99,7 @@
                         <div class="col-4 border-end">
                             <p
                                 class="text-muted mb-1 small"
-                                use:tooltip={t("Combined direct and indirect funds raised for charity during events.")}
+                                {@attach tooltip(t("Combined direct and indirect funds raised for charity during events."))}
                             >
                                 {t("Total Credits")}
                             </p>
@@ -108,7 +108,7 @@
                         <div class="col-4 border-end">
                             <p
                                 class="text-muted mb-1 small"
-                                use:tooltip={t("Total volunteer-hours contributed by all participating troopers.")}
+                                {@attach tooltip(t("Total volunteer-hours contributed by all participating troopers."))}
                             >
                                 {t("Volunteer Hours")}
                             </p>
@@ -119,7 +119,7 @@
                         <div class="col-4">
                             <p
                                 class="text-muted mb-1 small"
-                                use:tooltip={t("Donations made internally by troopers to support organization goals.")}
+                                {@attach tooltip(t("Donations made internally by troopers to support organization goals."))}
                             >
                                 {t("Internal Support")}
                             </p>
@@ -135,7 +135,7 @@
                     <div class="d-flex justify-content-between align-items-center mb-1">
                         <span
                             class="small"
-                            use:tooltip={t("Number of merit-based awards issued to troopers in this reporting window.")}
+                            {@attach tooltip(t("Number of merit-based awards issued to troopers in this reporting window."))}
                         >
                             <i class="fa-fw fa-solid fa-medal me-2 text-warning"></i>
                             {t("Awards Issued")}
@@ -145,7 +145,7 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <span
                             class="small"
-                            use:tooltip={t("Amount of gallery activity, measured by events with new photo uploads.")}
+                            {@attach tooltip(t("Amount of gallery activity, measured by events with new photo uploads."))}
                         >
                             <i class="fa-fw fa-solid fa-camera me-2 text-info"></i>
                             {t("Photos Tagged")}
@@ -169,36 +169,36 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="bg-light text-uppercase small">
                     <tr>
-                        <th class="ps-4" use:tooltip={t("Primary Hosting Organization.")}>
+                        <th class="ps-4" {@attach tooltip(t("Primary Hosting Organization."))}>
                             {t("Hosting Organization")}
                         </th>
                         <th
                             class="text-center"
-                            use:tooltip={t("Successful 'Closed' status events hosted by this organization.")}
+                            {@attach tooltip(t("Successful 'Closed' status events hosted by this organization."))}
                         >
                             {t("Events")}
                         </th>
                         <th
                             class="text-center"
-                            use:tooltip={t("Total Trooper count who 'Attended' events hosted by this organization (does not take into account costume worn).")}
+                            {@attach tooltip(t("Total Trooper count who 'Attended' events hosted by this organization (does not take into account costume worn)."))}
                         >
                             {t("Troopers")}
                         </th>
                         <th
                             class="text-end pe-4"
-                            use:tooltip={t("Total direct financial contribution attributed to this organization's efforts.")}
+                            {@attach tooltip(t("Total direct financial contribution attributed to this organization's efforts."))}
                         >
                             {t("Direct")}
                         </th>
                         <th
                             class="text-end pe-4"
-                            use:tooltip={t("Total indirect financial contribution attributed to this organization's efforts.")}
+                            {@attach tooltip(t("Total indirect financial contribution attributed to this organization's efforts."))}
                         >
                             {t("Indirect")}
                         </th>
                         <th
                             class="text-end pe-4"
-                            use:tooltip={t("Total financial contribution attributed to this organization's efforts.")}
+                            {@attach tooltip(t("Total financial contribution attributed to this organization's efforts."))}
                         >
                             {t("Total")}
                         </th>

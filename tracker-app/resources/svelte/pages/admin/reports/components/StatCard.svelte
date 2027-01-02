@@ -34,7 +34,7 @@
         <div class="card-body">
             <h3
                 class={["h6 text-uppercase small fw-bold", danger ? "text-danger" : "text-muted"]}
-                use:tooltip={help}
+                {@attach tooltip(help)}
             >
                 <i class="fa-fw fa-solid {icon} me-1"></i>
                 {label}

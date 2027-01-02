@@ -21,7 +21,7 @@
                 <td>{change.field}</td>
                 <td>{change.old_value ?? ""}</td>
                 <td>{change.new_value ?? ""}</td>
-                <td use:tooltip={change.when_exact}>{change.when}</td>
+                <td {@attach tooltip(change.when_exact)}>{change.when}</td>
                 <td>{change.who}</td>
             </tr>
         {:else}

@@ -30,7 +30,7 @@
     });
 </script>
 
-<div class="card mb-3 support-goal" class:support-goal-reached={vm.is_reached}>
+<div class={["card mb-3 support-goal", vm.is_reached && "support-goal-reached"]}>
     {#if pieces.length > 0}
         <div class="confetti" aria-hidden="true" data-testid="support-goal-confetti">
             {#each pieces as piece, i (i)}

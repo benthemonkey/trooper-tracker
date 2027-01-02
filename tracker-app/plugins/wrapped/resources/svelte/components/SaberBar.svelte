@@ -11,8 +11,7 @@
     let { length, color = 'blue', delay = 0, vertical = false }: Props = $props();
 </script>
 
-<div class="saber saber-{color}"
-     class:vertical
+<div class={['saber', `saber-${color}`, vertical && 'vertical']}
      style:--length={Math.max(length, 0.04)}
      style:--delay="{delay}s"
      aria-hidden="true">

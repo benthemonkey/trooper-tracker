@@ -61,7 +61,7 @@
         {#if vm.visitation_expired}
             <Alert type="warning" icon="fa-solid fa-clock-rotate-left">
                 {t("Access renewal, previous access expired")}
-                <b use:tooltip={vm.approval.visitor_expires_exact}>{vm.approval.visitor_expires_diff_for_humans}</b>.
+                <b {@attach tooltip(vm.approval.visitor_expires_exact)}>{vm.approval.visitor_expires_diff_for_humans}</b>.
             </Alert>
         {/if}
         {#if vm.approval.trooper_requests.length > 0}

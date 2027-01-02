@@ -39,7 +39,7 @@
                 </thead>
                 <tbody>
                     {#each vm.organizations as organization (organization.id)}
-                        {@const covered = vm.isCoveredByParent(organization)}
+                        {const covered = $derived(vm.isCoveredByParent(organization))}
                         <tr>
                             <td style="padding-left: {organization.depth * 1.25}rem">
                                 {organization.name}

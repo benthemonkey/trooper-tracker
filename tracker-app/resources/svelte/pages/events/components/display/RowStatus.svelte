@@ -64,7 +64,7 @@
         {t("Sign up again")}
     </button>
 {:else if actions.attendance}
-    {@const chosen = actions.attendance.answer}
+    {const chosen = $derived(actions.attendance.answer)}
     <!-- stacked until lg: below it the roster's status column is narrow -->
     <div class="d-inline-flex flex-column flex-lg-row gap-1" role="group" aria-label={t("Did you make it?")}
          aria-busy={vm.isBusy(answer_key)}>

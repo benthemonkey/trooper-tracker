@@ -17,10 +17,10 @@
     const going = $derived({ value: "going", label: tour.going_label, color: "text-success" });
 
     /** The dimmed page goes straight under <body>, so it's placed in page coordinates. */
-    function toBody(node: HTMLElement) {
+    function toBody(node: HTMLElement): () => void {
         document.body.appendChild(node);
 
-        return { destroy: () => node.remove() };
+        return () => node.remove();
     }
 
     $effect(() => {
@@ -119,7 +119,7 @@
         </div>
     </div>
 
-    <div use:toBody class={["signup-tour-spotlight", !vm.spot && "signup-tour-spotlight--none"]}
+    <div {@attach toBody} class={["signup-tour-spotlight", !vm.spot && "signup-tour-spotlight--none"]}
          style={vm.spot_style}></div>
 
     <div class="card shadow-lg signup-tour-card" role="dialog" aria-modal="false" aria-labelledby="signup-tour-title">

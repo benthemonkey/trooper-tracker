@@ -30,7 +30,7 @@
             {name}
         </a>
     {/if}
-    <span use:tooltip={exact}>{at}</span>
+    <span {@attach tooltip(exact)}>{at}</span>
 {/snippet}
 
 <hr />

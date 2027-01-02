@@ -35,7 +35,7 @@
                             </span>
                         {/if}
                         <br />
-                        <i class="text-muted small" use:tooltip={request.updated_exact}>
+                        <i class="text-muted small" {@attach tooltip(request.updated_exact)}>
                             {t("updated :when", { when: request.updated })}
                         </i>
                     </td>

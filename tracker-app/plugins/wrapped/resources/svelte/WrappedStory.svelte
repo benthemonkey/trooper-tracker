@@ -163,8 +163,7 @@
             </span>
             <span class="d-flex gap-1">
                 <button type="button"
-                        class="btn btn-sm btn-outline-light"
-                        class:sound-hint={hints_sound}
+                        class={['btn btn-sm btn-outline-light', hints_sound && 'sound-hint']}
                         aria-label={has_sound ? vm.t('Sound off') : vm.t('Sound on')}
                         aria-pressed={has_sound}
                         onclick={toggleSound}>

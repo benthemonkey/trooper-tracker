@@ -35,7 +35,7 @@
         <div class="col-12">
             <div class="station-summary">
                 {#each shift.stations as station (station.id)}
-                    {@const is_full = station.limit !== null && station.going >= station.limit}
+                    {const is_full = $derived(station.limit !== null && station.going >= station.limit)}
                     <div class={[
                         "station-summary__item",
                         is_full ? "station-summary__item--full"
